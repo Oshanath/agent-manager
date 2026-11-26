@@ -117,6 +117,10 @@ type Config struct {
 	// Thunder admin API configuration for provisioning OAuth apps
 	Thunder ThunderConfig
 
+	// TokenIdpAllowPrivateEndpoints lets token IdP endpoints resolve to private
+	// or loopback addresses, and allows plain http. Local development only.
+	TokenIdpAllowPrivateEndpoints bool
+
 	// RootOUHandle identifies the root/admin Organization Unit in Thunder.
 	// Client-credentials tokens issued to this OU are allowed to access any
 	// org's gateway-registration route (see RequireOrgMatchAllowRootOU /

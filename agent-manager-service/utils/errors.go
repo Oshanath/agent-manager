@@ -48,6 +48,13 @@ var (
 	ErrGatewayUnreachable   = errors.New("gateway unreachable")
 	ErrInvalidGatewayConfig = errors.New("invalid gateway configuration")
 
+	// Token IdP errors
+	ErrTokenIdpNotFound    = errors.New("token IdP not found")                                         // 404
+	ErrTokenIdpHandleTaken = errors.New("a token IdP with that id already exists in the organization") // 409
+	// ErrTokenIdpImmutable classifies a change to something fixed when the token IdP was created
+	// (its driver, or whether it registers applications). Maps to 409.
+	ErrTokenIdpImmutable = errors.New("token IdP property is fixed at creation")
+
 	// ErrEnvironmentHasNoGateway is returned when an API agent would be created, built, deployed or
 	// promoted into an environment with no ingress gateway. Maps to 409.
 	ErrEnvironmentHasNoGateway = errors.New("environment has no ingress gateway")

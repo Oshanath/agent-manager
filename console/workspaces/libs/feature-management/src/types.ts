@@ -60,6 +60,11 @@ export interface FeatureAccessConfig {
   gateway_write: boolean;
   /** Create and revoke self-hosted gateway registration tokens. */
   gateway_token_write: boolean;
+  /** Token IdPs have separate create, update and delete permissions, so no `_write`. */
+  token_idp_read: boolean;
+  token_idp_create: boolean;
+  token_idp_update: boolean;
+  token_idp_delete: boolean;
   llm_provider_read: boolean;
   llm_provider_write: boolean;
   /** Create, rotate and revoke an LLM provider's API keys. */

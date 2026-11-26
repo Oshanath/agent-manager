@@ -236,6 +236,7 @@ var credentialVerbs = map[string]bool{
 var readVerbs = map[string]bool{
 	"read": true, "view": true, "list": true,
 	"list-assignments": true, "list-identity-providers": true, "fetch-server-info": true,
+	"discover": true,
 }
 
 // classify derives a class and severity for an action that was not explicitly

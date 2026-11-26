@@ -85,6 +85,7 @@ A value in `amp.yaml` can be a reference: `${env:NAME}` or `${file:/path}`, opti
 | `JWT_SIGNING_DEFAULT_EXPIRY` | `jwt.signing_default_expiry` | `2160h` | Lifetime of an agent token. |
 | `JWT_SIGNING_ISSUER` | `jwt.signing_issuer` | `agent-manager-service` | Issuer of agent tokens. |
 | `JWT_SIGNING_DEFAULT_ENVIRONMENT` | `jwt.signing_default_environment` | `default` | Environment an agent token names when none is given. |
+| `TOKEN_IDP_ALLOW_PRIVATE_ENDPOINTS` | `token.idp_allow_private_endpoints` | `false` | Allow token IdP endpoints over http or on private networks; for local development. |
 
 ## Identity provider (ThunderID)
 

@@ -26,6 +26,9 @@ services:
       # Keep container build output off the host mount.
       - /app/tmp
       - /app/.bin
+    environment:
+      # Lets the bundled ThunderID (plain http on the Docker network) be registered as a token IdP.
+      TOKEN_IDP_ALLOW_PRIVATE_ENDPOINTS: "true"
     healthcheck:
       # air compiles before serving; the first start takes a minute or two.
       start_period: 300s

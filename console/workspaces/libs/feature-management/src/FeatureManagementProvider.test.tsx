@@ -24,7 +24,7 @@ import {
   useFeatureManagement,
   type FeatureManagementProviderProps,
 } from "./FeatureManagementProvider";
-import { useGatewayFeatures } from "./features";
+import { useGatewayFeatures, useTokenIdpFeatures } from "./features";
 import { useFeatureFlag, useResourceAccess } from "./hooks";
 
 const withProvider = (props: Omit<FeatureManagementProviderProps, "children">) =>
@@ -103,6 +103,30 @@ describe("FeatureManagementProvider", () => {
       wrapper: withProvider({ featureAccess: { gateway_write: false } }),
     });
     expect(result.current).toEqual({ canView: true, canWrite: false, canManageTokens: true });
+  });
+
+  it("gates each token IdP action on its own permission", () => {
+    const { result } = renderHook(() => useTokenIdpFeatures(), {
+      wrapper: withProvider({ featureAccess: { token_idp_create: false } }),
+    });
+    expect(result.current).toEqual({
+      canView: true,
+      canCreate: false,
+      canUpdate: true,
+      canDelete: true,
+    });
+  });
+
+  it("denies every token IdP action without read", () => {
+    const { result } = renderHook(() => useTokenIdpFeatures(), {
+      wrapper: withProvider({ featureAccess: { token_idp_read: false } }),
+    });
+    expect(result.current).toEqual({
+      canView: false,
+      canCreate: false,
+      canUpdate: false,
+      canDelete: false,
+    });
   });
 
   it("reads a resource's access pair", () => {

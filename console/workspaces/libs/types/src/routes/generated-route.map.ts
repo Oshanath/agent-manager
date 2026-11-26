@@ -81,6 +81,22 @@ export const generatedRouteMap =  {
             }
           }
         },
+        "tokenIdps": {
+          "path": "/org/:orgId/token-idps",
+          "wildPath": "/org/:orgId/token-idps/*",
+          "children": {
+            "add": {
+              "path": "/org/:orgId/token-idps/add",
+              "wildPath": "/org/:orgId/token-idps/add/*",
+              "children": {}
+            },
+            "edit": {
+              "path": "/org/:orgId/token-idps/edit/:tokenIdpId",
+              "wildPath": "/org/:orgId/token-idps/edit/:tokenIdpId/*",
+              "children": {}
+            }
+          }
+        },
         "llmProviders": {
           "path": "/org/:orgId/llm-providers",
           "wildPath": "/org/:orgId/llm-providers/*",

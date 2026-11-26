@@ -74,6 +74,15 @@ resources:
       - { name: Read, handle: read, description: "View environment details" }
       - { name: Update, handle: update, description: "Update an environment" }
       - { name: Delete, handle: delete, description: "Delete an environment" }
+  - name: Token IdP
+    handle: token-idp
+    parent: amp
+    description: OAuth2 authorization servers registered for the organization
+    actions:
+      - { name: Create, handle: create, description: "Register a token IdP" }
+      - { name: Read, handle: read, description: "View token IdPs" }
+      - { name: Update, handle: update, description: "Update a token IdP" }
+      - { name: Delete, handle: delete, description: "Delete a token IdP" }
   - name: Agent
     handle: agent
     parent: amp

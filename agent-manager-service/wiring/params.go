@@ -56,6 +56,7 @@ type AppParams struct {
 	InfraResourceController controllers.InfraResourceController
 	AgentTokenController    controllers.AgentTokenController
 	EnvironmentController   controllers.EnvironmentController
+	TokenIdpController      controllers.TokenIdpController
 	IdentityController      controllers.IdentityController
 	EventsController        controllers.EventsController
 	AgentThunderReconciler  services.AgentThunderReconcilerService

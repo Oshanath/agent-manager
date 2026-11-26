@@ -44,6 +44,7 @@ type tokenResponse struct {
 const ampScopes = "amp:agent:build amp:agent:create amp:agent:delete amp:agent:read amp:agent:suspend " +
 	"amp:agent:token-manage amp:agent:update " +
 	"amp:environment:create amp:environment:delete amp:environment:read amp:environment:update " +
+	"amp:token-idp:create amp:token-idp:delete amp:token-idp:read amp:token-idp:update " +
 	"amp:group:create amp:group:delete amp:group:read amp:group:update " +
 	"amp:events:read amp:events:manage " +
 	"amp:org:assign-role amp:org:invite-member amp:org:manage-idp amp:org:manage-service-account amp:org:modify-settings amp:org:remove-member amp:org:view " +

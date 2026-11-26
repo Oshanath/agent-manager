@@ -114,6 +114,27 @@ CREATE TABLE secrets (
 );
 CREATE INDEX idx_secrets_org_id_owner_kind_owner_id ON secrets (org_id, owner_kind, owner_id);
 
+CREATE TABLE token_idps (
+    id UUID NOT NULL,
+    org_id UUID NOT NULL,
+    handle VARCHAR(255) NOT NULL,
+    display_name VARCHAR(255) NOT NULL,
+    enabled BOOLEAN NOT NULL,
+    driver_type VARCHAR(40) NOT NULL,
+    config JSONB NOT NULL,
+    secret_id UUID,
+    created_by VARCHAR(255),
+    updated_by VARCHAR(255),
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL,
+    CONSTRAINT pk_token_idps PRIMARY KEY (id),
+    CONSTRAINT uq_token_idps_org_id_handle UNIQUE (org_id, handle),
+    CONSTRAINT uq_token_idps_org_id_id UNIQUE (org_id, id),
+    CONSTRAINT fk_token_idps_org_id FOREIGN KEY (org_id) REFERENCES organizations (id),
+    CONSTRAINT fk_token_idps_org_id_secret_id FOREIGN KEY (org_id, secret_id) REFERENCES secrets (org_id, id)
+);
+CREATE INDEX idx_token_idps_secret_id ON token_idps (secret_id);
+
 CREATE TABLE event_destinations (
     id UUID NOT NULL,
     org_id UUID NOT NULL,

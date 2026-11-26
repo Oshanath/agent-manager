@@ -161,6 +161,35 @@ tables:
     primary_key: [id]
     indexes: [[available_at, id], [secret_id], [provider, external_ref]]
 
+  # --- Token IdPs ---------------------------------------------------------------------------
+
+  # OAuth2 authorization servers that issue tokens for an org's applications (the API Portal's key
+  # managers). driver_type is fixed at creation; `provision` means applications are created in the
+  # identity server and only recorded here, so it has no registration endpoint or credential.
+  # config holds everything else apart from the secret: the token and registration endpoints and how
+  # the platform authenticates to register clients (method, client id, scopes, resource, username,
+  # header name, scheme). The secret is in secrets.
+  - name: token_idps
+    columns:
+      - {name: id, type: id}
+      - {name: org_id, type: id}
+      - {name: handle, type: text, size: 255}
+      - {name: display_name, type: text, size: 255}
+      - {name: enabled, type: bool}
+      - {name: driver_type, type: text, size: 40}
+      - {name: config, type: json}
+      - {name: secret_id, type: id, nullable: true}
+      - {name: created_by, type: text, size: 255, nullable: true}
+      - {name: updated_by, type: text, size: 255, nullable: true}
+      - {name: created_at, type: time}
+      - {name: updated_at, type: time}
+    primary_key: [id]
+    unique: [[org_id, handle], [org_id, id]]
+    foreign_keys:
+      - {columns: [org_id], references: organizations, ref_columns: [id]}
+      - {columns: [org_id, secret_id], references: secrets, ref_columns: [org_id, id]}
+    indexes: [[secret_id]]
+
   # --- Events -------------------------------------------------------------------------------
 
   - name: event_destinations

@@ -782,6 +782,259 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
 
   # ============================================
+  # TOKEN IDP ENDPOINTS
+  # ============================================
+
+  /token-idps:
+    get:
+      tags:
+        - Token IdPs
+      summary: List token IdPs
+      description: |
+        Lists the organization's token IdPs: the OAuth2 authorization servers that issue
+        tokens for its applications. Each item is a full TokenIdp document. Secrets are never
+        returned; `status.credentialStored` reports whether one is stored.
+      operationId: listTokenIdps
+      responses:
+        "200":
+          description: Token IdP list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenIdpListResponse"
+        "401":
+          description: Unauthorized - invalid or missing authentication
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      tags:
+        - Token IdPs
+      summary: Register a token IdP
+      description: |
+        Registers an OAuth2 authorization server as a token IdP. With `spec.provisioning`, the
+        platform registers OAuth2 applications on it over Dynamic Client Registration (RFC 7591)
+        using the given driver and credential, always for the client credentials grant. Without it,
+        applications are created in the identity server and only their client IDs are recorded
+        (type `provision`).
+
+        Every endpoint the platform dials must be an `https` URL on a public address
+        (`TOKEN_IDP_ALLOW_PRIVATE_ENDPOINTS` lifts this for local development).
+      operationId: createTokenIdp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenIdpDocument"
+      responses:
+        "201":
+          description: Token IdP registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenIdpDocument"
+        "400":
+          description: Invalid document, or an endpoint the platform may not dial
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized - invalid or missing authentication
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: A token IdP with that name already exists in the organization
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /token-idps/types:
+    get:
+      tags:
+        - Token IdPs
+      summary: List token IdP types
+      description: |
+        Lists the key manager drivers this build ships.
+        `keyCreation` is `register` for a driver that registers OAuth2 applications over DCR, and
+        `provide` for `provision`, which records client IDs created elsewhere.
+      operationId: listTokenIdpTypes
+      responses:
+        "200":
+          description: Token IdP type list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenIdpTypeListResponse"
+        "401":
+          description: Unauthorized - invalid or missing authentication
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /token-idps/discovery:
+    post:
+      tags:
+        - Token IdPs
+      summary: Discover token IdP endpoints
+      description: |
+        Reads the token and registration endpoints from an identity server's OpenID Connect
+        discovery document. `url` may be the issuer or the full `.well-known/openid-configuration`
+        URL. Nothing is stored. The document is fetched under the same address policy that applies
+        when the token IdP is saved.
+      operationId: discoverTokenIdpEndpoints
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenIdpDiscoveryRequest"
+      responses:
+        "200":
+          description: The endpoints the document declares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenIdpDiscoveryResponse"
+        "400":
+          description: The discovery document could not be read from the URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized - invalid or missing authentication
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /token-idps/{tokenIdpName}:
+    parameters:
+      - name: tokenIdpName
+        in: path
+        required: true
+        description: The token IdP's metadata.name
+        schema:
+          type: string
+          pattern: "^[a-zA-Z0-9_-]+$"
+          minLength: 1
+          maxLength: 255
+    get:
+      tags:
+        - Token IdPs
+      summary: Get a token IdP
+      operationId: getTokenIdp
+      responses:
+        "200":
+          description: Token IdP
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenIdpDocument"
+        "401":
+          description: Unauthorized - invalid or missing authentication
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Token IdP not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      tags:
+        - Token IdPs
+      summary: Update a token IdP
+      description: |
+        Replaces the token IdP's spec. `metadata.name` must match the path. `spec.enabled` and
+        `spec.provisioning` left out keep their stored values, and a provisioning secret left out
+        keeps the stored one while the authentication method is unchanged.
+
+        Refused with 409: changing `spec.provisioning.type`, and adding `spec.provisioning` to a
+        token IdP created without it. These are fixed at creation; register a new token IdP
+        instead.
+      operationId: updateTokenIdp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenIdpDocument"
+      responses:
+        "200":
+          description: Token IdP updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenIdpDocument"
+        "400":
+          description: Invalid document, or an endpoint the platform may not dial
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized - invalid or missing authentication
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Token IdP not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: The change touches something fixed at creation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      tags:
+        - Token IdPs
+      summary: Delete a token IdP
+      description: Deletes the token IdP and its stored provisioning credential.
+      operationId: deleteTokenIdp
+      responses:
+        "204":
+          description: Token IdP deleted
+        "401":
+          description: Unauthorized - invalid or missing authentication
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Token IdP not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ============================================
   # AI GATEWAY ENDPOINTS
   # ============================================
 
@@ -5042,3 +5295,232 @@ components:
         total:
           type: integer
           description: Deliveries matching the query, ignoring limit and offset.
+    DocumentMetadata:
+      type: object
+      description: Metadata of a kind that lives in the organization, outside any project.
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          description: The resource's handle.
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+          description: Server-assigned UUID.
+        creationTimestamp:
+          type: string
+          format: date-time
+          readOnly: true
+          description: When the resource was created.
+        updateTimestamp:
+          type: string
+          format: date-time
+          readOnly: true
+          description: When the resource last changed.
+        createdBy:
+          type: string
+          readOnly: true
+          description: User ID of the creator, when known.
+    TokenIdpDocument:
+      type: object
+      description: |
+        A token IdP as a document; metadata.name is its handle, unique in the organization
+        (`types` and `discovery` are reserved), and spec.displayName its label.
+      required:
+        - apiVersion
+        - kind
+        - metadata
+        - spec
+      properties:
+        apiVersion:
+          type: string
+          enum:
+            - ai-control-plane.choreolabs.com/v1
+        kind:
+          type: string
+          description: Must match the route; never ignored.
+          enum:
+            - TokenIdp
+        metadata:
+          $ref: "#/components/schemas/DocumentMetadata"
+        spec:
+          $ref: "#/components/schemas/TokenIdpSpec"
+        status:
+          $ref: "#/components/schemas/TokenIdpStatus"
+    TokenIdpSpec:
+      type: object
+      description: |
+        Leave out `provisioning` when OAuth2 applications are created in the identity server and
+        only their client IDs are recorded (type `provision`).
+      required:
+        - displayName
+        - tokenEndpoint
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Asgardeo
+        enabled:
+          type: boolean
+          description: Defaults to true on create.
+        tokenEndpoint:
+          type: string
+          maxLength: 2048
+          example: https://api.asgardeo.io/t/myorg/oauth2/token
+        provisioning:
+          $ref: "#/components/schemas/TokenIdpProvisioning"
+    TokenIdpProvisioning:
+      type: object
+      description: |
+        How the platform registers OAuth2 applications on the identity server over Dynamic Client
+        Registration (RFC 7591), and the credential it presents to do so. Applications are always
+        registered for the client credentials grant. `type` may be repeated on update but not changed.
+      required:
+        - type
+        - registrationEndpoint
+        - auth
+      properties:
+        type:
+          type: string
+          description: |
+            The driver for the identity server product, from `GET /token-idps/types`
+            (a driver whose `keyCreation` is `register`).
+          example: asgardeo
+        registrationEndpoint:
+          type: string
+          maxLength: 2048
+          example: https://api.asgardeo.io/t/myorg/api/identity/oauth2/dcr/v1.1/register
+        auth:
+          $ref: "#/components/schemas/TokenIdpProvisioningAuth"
+    TokenIdpProvisioningAuth:
+      type: object
+      description: |
+        How the platform authenticates itself to the identity server to register applications.
+        `client_credentials` needs `clientId` and `clientSecret`; `basic` needs `username` and
+        `password`; `api_key` needs `apiKey`. Secrets are write-only: on update, one left out keeps
+        the stored one while the method is unchanged.
+      required:
+        - method
+      properties:
+        method:
+          type: string
+          enum: [client_credentials, basic, api_key]
+        clientId:
+          type: string
+          maxLength: 255
+        clientSecret:
+          type: string
+          writeOnly: true
+          maxLength: 4096
+        scopes:
+          type: array
+          description: Requested when minting the provisioning token.
+          items:
+            type: string
+        resource:
+          type: string
+          maxLength: 2048
+          description: RFC 8707 resource indicator for the provisioning token.
+        username:
+          type: string
+          maxLength: 255
+        password:
+          type: string
+          writeOnly: true
+          maxLength: 4096
+        headerName:
+          type: string
+          maxLength: 255
+          description: The header the API key is sent in. Defaults to Authorization.
+        scheme:
+          type: string
+          maxLength: 64
+          description: The word before the API key, such as Bearer. Left out, the key is sent alone.
+        apiKey:
+          type: string
+          writeOnly: true
+          maxLength: 4096
+    TokenIdpStatus:
+      type: object
+      readOnly: true
+      description: Server-populated and ignored on input.
+      required:
+        - type
+        - canGenerateKeys
+        - credentialStored
+      properties:
+        type:
+          type: string
+          description: |
+            The driver handling this token IdP, fixed at creation. `provision` when OAuth2
+            applications are created in the identity server and only recorded here.
+          example: asgardeo
+        canGenerateKeys:
+          type: boolean
+          description: Whether the platform can register OAuth2 applications on this token IdP.
+        credentialStored:
+          type: boolean
+          description: Whether a provisioning secret for `spec.provisioning.auth.method` is stored.
+    TokenIdpListResponse:
+      type: object
+      required:
+        - count
+        - list
+      properties:
+        count:
+          type: integer
+          format: int32
+          description: Number of items in this page.
+        list:
+          type: array
+          items:
+            $ref: "#/components/schemas/TokenIdpDocument"
+    TokenIdpType:
+      type: object
+      required:
+        - type
+        - label
+        - keyCreation
+      properties:
+        type:
+          type: string
+          example: asgardeo
+        label:
+          type: string
+          example: Asgardeo
+        keyCreation:
+          type: string
+          enum: [register, provide]
+    TokenIdpTypeListResponse:
+      type: object
+      required:
+        - count
+        - list
+      properties:
+        count:
+          type: integer
+          format: int32
+        list:
+          type: array
+          items:
+            $ref: "#/components/schemas/TokenIdpType"
+    TokenIdpDiscoveryRequest:
+      type: object
+      required:
+        - url
+      properties:
+        url:
+          type: string
+          maxLength: 2048
+          example: https://api.asgardeo.io/t/myorg/oauth2/token/.well-known/openid-configuration
+    TokenIdpDiscoveryResponse:
+      type: object
+      description: The endpoints the document declares; one it doesn't declare is left out.
+      properties:
+        tokenEndpoint:
+          type: string
+        registrationEndpoint:
+          type: string

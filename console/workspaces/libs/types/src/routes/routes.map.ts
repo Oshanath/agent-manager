@@ -100,6 +100,22 @@ export const rootRouteMap: AppRoute = {
                         },
                     },
                 },
+                tokenIdps: {
+                    path: 'token-idps',
+                    index: true,
+                    children: {
+                        add: {
+                            path: 'add',
+                            index: true,
+                            children: {},
+                        },
+                        edit: {
+                            path: 'edit/:tokenIdpId',
+                            index: true,
+                            children: {},
+                        },
+                    },
+                },
                 llmProviders: {
                     path: 'llm-providers',
                     index: true,

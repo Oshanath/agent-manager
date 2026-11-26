@@ -91,6 +91,12 @@ const (
 	ActionAgentDelete   Action = "agent:delete"
 	ActionProjectDelete Action = "project:delete"
 
+	// Token IdPs: the OAuth2 authorization servers where the platform registers clients, and the
+	// credential it presents to do so.
+	ActionTokenIdpCreate Action = "token-idp:create"
+	ActionTokenIdpUpdate Action = "token-idp:update"
+	ActionTokenIdpDelete Action = "token-idp:delete"
+
 	// System-initiated work. Recorded when it changes state, not on every tick.
 	ActionSystemAgentIdentityProvisioned Action = "system:agent-identity-provisioned"
 	ActionSystemAgentIdentityExhausted   Action = "system:agent-identity-exhausted"
@@ -113,6 +119,7 @@ const (
 	ResourceAPIKey            = "api-key"
 	ResourceGateway           = "gateway"
 	ResourceGatewayToken      = "gateway-token"
+	ResourceTokenIdp          = "token-idp"
 	ResourceAgent             = "agent"
 	ResourceRole              = "role"
 	ResourceGroup             = "group"
@@ -129,6 +136,22 @@ const (
 //nolint:gochecknoinits // The registry is package state; declaring each action's
 func init() {
 	// Credential lifecycle. All critical: these grant or withdraw access.
+	// A token IdP decides where the platform registers OAuth2 clients and with which credential.
+	// secretChanged says whether a new provisioning credential was stored, never its value.
+	tokenIdpFields := map[string]FieldKind{
+		"tokenIdpHandle":       KindIdentifier,
+		"tokenIdpName":         KindName,
+		"type":                 KindEnum,
+		"authMethod":           KindEnum,
+		"enabled":              KindFlag,
+		"tokenEndpoint":        KindURL,
+		"registrationEndpoint": KindURL,
+		"secretChanged":        KindFlag,
+	}
+	registerCredential(ActionTokenIdpCreate, tokenIdpFields)
+	registerCredential(ActionTokenIdpUpdate, tokenIdpFields)
+	registerCredential(ActionTokenIdpDelete, tokenIdpFields)
+
 	// Credential class: a successful login hands back a bearer token carrying
 	// the full scope set of the user's roles.
 	registerCredential(ActionAuthLogin, map[string]FieldKind{

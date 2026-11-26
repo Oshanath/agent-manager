@@ -177,6 +177,12 @@ func guardedRoutes(org string) []guardedRoute {
 		// --- Agent identity roles ---------------------------------------------
 		{http.MethodDelete, gwOrgBase + "/environments/" + absentName + "/agent-identities/roles/" + absentName, []string{"amp:ai-gateway:agent-identities.delete"}},
 
+		// --- Token IdPs — where client registration credentials are kept --------
+		{http.MethodGet, "/api/v1/token-idps", []string{"amp:token-idp:read"}},
+		{http.MethodPost, "/api/v1/token-idps", []string{"amp:token-idp:create"}},
+		{http.MethodPut, "/api/v1/token-idps/" + absentName, []string{"amp:token-idp:update"}},
+		{http.MethodDelete, "/api/v1/token-idps/" + absentName, []string{"amp:token-idp:delete"}},
+
 		// --- Catalog ----------------------------------------------------------
 		{http.MethodGet, gwOrgBase + "/catalog", []string{"amp:ai-gateway:catalog.read"}},
 	}

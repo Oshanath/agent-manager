@@ -18,13 +18,13 @@ const (
 
 // Defines values for AgentDocumentApiVersion.
 const (
-	AiControlPlaneChoreolabsComv1 AgentDocumentApiVersion = "ai-control-plane.choreolabs.com/v1"
+	AgentDocumentApiVersionAiControlPlaneChoreolabsComv1 AgentDocumentApiVersion = "ai-control-plane.choreolabs.com/v1"
 )
 
 // Valid indicates whether the value is a known member of the AgentDocumentApiVersion enum.
 func (e AgentDocumentApiVersion) Valid() bool {
 	switch e {
-	case AiControlPlaneChoreolabsComv1:
+	case AgentDocumentApiVersionAiControlPlaneChoreolabsComv1:
 		return true
 	default:
 		return false
@@ -334,6 +334,75 @@ func (e ProvisioningType) Valid() bool {
 	case ProvisioningTypeExternal:
 		return true
 	case ProvisioningTypeInternal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TokenIdpDocumentApiVersion.
+const (
+	TokenIdpDocumentApiVersionAiControlPlaneChoreolabsComv1 TokenIdpDocumentApiVersion = "ai-control-plane.choreolabs.com/v1"
+)
+
+// Valid indicates whether the value is a known member of the TokenIdpDocumentApiVersion enum.
+func (e TokenIdpDocumentApiVersion) Valid() bool {
+	switch e {
+	case TokenIdpDocumentApiVersionAiControlPlaneChoreolabsComv1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TokenIdpDocumentKind.
+const (
+	TokenIdp TokenIdpDocumentKind = "TokenIdp"
+)
+
+// Valid indicates whether the value is a known member of the TokenIdpDocumentKind enum.
+func (e TokenIdpDocumentKind) Valid() bool {
+	switch e {
+	case TokenIdp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TokenIdpProvisioningAuthMethod.
+const (
+	ApiKey            TokenIdpProvisioningAuthMethod = "api_key"
+	Basic             TokenIdpProvisioningAuthMethod = "basic"
+	ClientCredentials TokenIdpProvisioningAuthMethod = "client_credentials"
+)
+
+// Valid indicates whether the value is a known member of the TokenIdpProvisioningAuthMethod enum.
+func (e TokenIdpProvisioningAuthMethod) Valid() bool {
+	switch e {
+	case ApiKey:
+		return true
+	case Basic:
+		return true
+	case ClientCredentials:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TokenIdpTypeKeyCreation.
+const (
+	Provide  TokenIdpTypeKeyCreation = "provide"
+	Register TokenIdpTypeKeyCreation = "register"
+)
+
+// Valid indicates whether the value is a known member of the TokenIdpTypeKeyCreation enum.
+func (e TokenIdpTypeKeyCreation) Valid() bool {
+	switch e {
+	case Provide:
+		return true
+	case Register:
 		return true
 	default:
 		return false
@@ -818,6 +887,24 @@ type DockerBuildType string
 type DockerConfig struct {
 	// DockerfilePath Path to the Dockerfile relative to the app path (e.g. "Dockerfile" or "docker/Dockerfile")
 	DockerfilePath string `json:"dockerfilePath"`
+}
+
+// DocumentMetadata Metadata of a kind that lives in the organization, outside any project.
+type DocumentMetadata struct {
+	// CreatedBy User ID of the creator, when known.
+	CreatedBy *string `json:"createdBy,omitempty"`
+
+	// CreationTimestamp When the resource was created.
+	CreationTimestamp *time.Time `json:"creationTimestamp,omitempty"`
+
+	// Name The resource's handle.
+	Name string `json:"name"`
+
+	// Uid Server-assigned UUID.
+	Uid *openapi_types.UUID `json:"uid,omitempty"`
+
+	// UpdateTimestamp When the resource last changed.
+	UpdateTimestamp *time.Time `json:"updateTimestamp,omitempty"`
 }
 
 // Environment defines model for Environment.
@@ -1539,6 +1626,137 @@ type RoleResponse struct {
 	} `json:"permissions,omitempty"`
 }
 
+// TokenIdpDiscoveryRequest defines model for TokenIdpDiscoveryRequest.
+type TokenIdpDiscoveryRequest struct {
+	Url string `json:"url"`
+}
+
+// TokenIdpDiscoveryResponse The endpoints the document declares; one it doesn't declare is left out.
+type TokenIdpDiscoveryResponse struct {
+	RegistrationEndpoint *string `json:"registrationEndpoint,omitempty"`
+	TokenEndpoint        *string `json:"tokenEndpoint,omitempty"`
+}
+
+// TokenIdpDocument A token IdP as a document; metadata.name is its handle, unique in the organization
+// (`types` and `discovery` are reserved), and spec.displayName its label.
+type TokenIdpDocument struct {
+	ApiVersion TokenIdpDocumentApiVersion `json:"apiVersion"`
+
+	// Kind Must match the route; never ignored.
+	Kind TokenIdpDocumentKind `json:"kind"`
+
+	// Metadata Metadata of a kind that lives in the organization, outside any project.
+	Metadata DocumentMetadata `json:"metadata"`
+
+	// Spec Leave out `provisioning` when OAuth2 applications are created in the identity server and
+	// only their client IDs are recorded (type `provision`).
+	Spec TokenIdpSpec `json:"spec"`
+
+	// Status Server-populated and ignored on input.
+	Status *TokenIdpStatus `json:"status,omitempty"`
+}
+
+// TokenIdpDocumentApiVersion defines model for TokenIdpDocument.ApiVersion.
+type TokenIdpDocumentApiVersion string
+
+// TokenIdpDocumentKind Must match the route; never ignored.
+type TokenIdpDocumentKind string
+
+// TokenIdpListResponse defines model for TokenIdpListResponse.
+type TokenIdpListResponse struct {
+	// Count Number of items in this page.
+	Count int32              `json:"count"`
+	List  []TokenIdpDocument `json:"list"`
+}
+
+// TokenIdpProvisioning How the platform registers OAuth2 applications on the identity server over Dynamic Client
+// Registration (RFC 7591), and the credential it presents to do so. Applications are always
+// registered for the client credentials grant. `type` may be repeated on update but not changed.
+type TokenIdpProvisioning struct {
+	// Auth How the platform authenticates itself to the identity server to register applications.
+	// `client_credentials` needs `clientId` and `clientSecret`; `basic` needs `username` and
+	// `password`; `api_key` needs `apiKey`. Secrets are write-only: on update, one left out keeps
+	// the stored one while the method is unchanged.
+	Auth                 TokenIdpProvisioningAuth `json:"auth"`
+	RegistrationEndpoint string                   `json:"registrationEndpoint"`
+
+	// Type The driver for the identity server product, from `GET /token-idps/types`
+	// (a driver whose `keyCreation` is `register`).
+	Type string `json:"type"`
+}
+
+// TokenIdpProvisioningAuth How the platform authenticates itself to the identity server to register applications.
+// `client_credentials` needs `clientId` and `clientSecret`; `basic` needs `username` and
+// `password`; `api_key` needs `apiKey`. Secrets are write-only: on update, one left out keeps
+// the stored one while the method is unchanged.
+type TokenIdpProvisioningAuth struct {
+	ApiKey       *string `json:"apiKey,omitempty"`
+	ClientId     *string `json:"clientId,omitempty"`
+	ClientSecret *string `json:"clientSecret,omitempty"`
+
+	// HeaderName The header the API key is sent in. Defaults to Authorization.
+	HeaderName *string                        `json:"headerName,omitempty"`
+	Method     TokenIdpProvisioningAuthMethod `json:"method"`
+	Password   *string                        `json:"password,omitempty"`
+
+	// Resource RFC 8707 resource indicator for the provisioning token.
+	Resource *string `json:"resource,omitempty"`
+
+	// Scheme The word before the API key, such as Bearer. Left out, the key is sent alone.
+	Scheme *string `json:"scheme,omitempty"`
+
+	// Scopes Requested when minting the provisioning token.
+	Scopes   *[]string `json:"scopes,omitempty"`
+	Username *string   `json:"username,omitempty"`
+}
+
+// TokenIdpProvisioningAuthMethod defines model for TokenIdpProvisioningAuth.Method.
+type TokenIdpProvisioningAuthMethod string
+
+// TokenIdpSpec Leave out `provisioning` when OAuth2 applications are created in the identity server and
+// only their client IDs are recorded (type `provision`).
+type TokenIdpSpec struct {
+	DisplayName string `json:"displayName"`
+
+	// Enabled Defaults to true on create.
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// Provisioning How the platform registers OAuth2 applications on the identity server over Dynamic Client
+	// Registration (RFC 7591), and the credential it presents to do so. Applications are always
+	// registered for the client credentials grant. `type` may be repeated on update but not changed.
+	Provisioning  *TokenIdpProvisioning `json:"provisioning,omitempty"`
+	TokenEndpoint string                `json:"tokenEndpoint"`
+}
+
+// TokenIdpStatus Server-populated and ignored on input.
+type TokenIdpStatus struct {
+	// CanGenerateKeys Whether the platform can register OAuth2 applications on this token IdP.
+	CanGenerateKeys bool `json:"canGenerateKeys"`
+
+	// CredentialStored Whether a provisioning secret for `spec.provisioning.auth.method` is stored.
+	CredentialStored bool `json:"credentialStored"`
+
+	// Type The driver handling this token IdP, fixed at creation. `provision` when OAuth2
+	// applications are created in the identity server and only recorded here.
+	Type string `json:"type"`
+}
+
+// TokenIdpType defines model for TokenIdpType.
+type TokenIdpType struct {
+	KeyCreation TokenIdpTypeKeyCreation `json:"keyCreation"`
+	Label       string                  `json:"label"`
+	Type        string                  `json:"type"`
+}
+
+// TokenIdpTypeKeyCreation defines model for TokenIdpType.KeyCreation.
+type TokenIdpTypeKeyCreation string
+
+// TokenIdpTypeListResponse defines model for TokenIdpTypeListResponse.
+type TokenIdpTypeListResponse struct {
+	Count int32          `json:"count"`
+	List  []TokenIdpType `json:"list"`
+}
+
 // TokenRequest defines model for TokenRequest.
 type TokenRequest struct {
 	// ExpiresIn Optional token expiry duration in Go duration format (e.g., "720h" for 30 days, "8760h" for 1 year).
@@ -1972,6 +2190,15 @@ type GetNameByDisplayNameJSONRequestBody = ResourceNameRequest
 
 // ReportConsoleActionsJSONRequestBody defines body for ReportConsoleActions for application/json ContentType.
 type ReportConsoleActionsJSONRequestBody = ConsoleActionBatchRequest
+
+// CreateTokenIdpJSONRequestBody defines body for CreateTokenIdp for application/json ContentType.
+type CreateTokenIdpJSONRequestBody = TokenIdpDocument
+
+// DiscoverTokenIdpEndpointsJSONRequestBody defines body for DiscoverTokenIdpEndpoints for application/json ContentType.
+type DiscoverTokenIdpEndpointsJSONRequestBody = TokenIdpDiscoveryRequest
+
+// UpdateTokenIdpJSONRequestBody defines body for UpdateTokenIdp for application/json ContentType.
+type UpdateTokenIdpJSONRequestBody = TokenIdpDocument
 
 // AsBuildpackBuild returns the union data inside the Build as a BuildpackBuild
 func (t Build) AsBuildpackBuild() (BuildpackBuild, error) {

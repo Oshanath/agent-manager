@@ -41,7 +41,8 @@ Each resource has `<resource>_read` and `<resource>_write` (create, update, dele
 
 Some actions have their own permission and so their own key: `gateway_token_write`
 (self-hosted gateway registration tokens), and `member_read`, `member_invite` and
-`member_remove` (organization users).
+`member_remove` (organization users). Token IdPs have no `_write`: `token_idp_read`,
+`token_idp_create`, `token_idp_update` and `token_idp_delete` (`useTokenIdpFeatures`).
 
 Read gates nav items; write hides create, edit and delete controls. This is a UX
 hint only — the server still enforces permissions.

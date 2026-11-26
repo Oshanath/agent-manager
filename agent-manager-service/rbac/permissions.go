@@ -87,6 +87,14 @@ const (
 	EnvironmentDelete Permission = "environment:delete"
 )
 
+// Token IdP permissions: the OAuth2 authorization servers registered for an organization.
+const (
+	TokenIdpCreate Permission = "token-idp:create"
+	TokenIdpRead   Permission = "token-idp:read"
+	TokenIdpUpdate Permission = "token-idp:update"
+	TokenIdpDelete Permission = "token-idp:delete"
+)
+
 // Agent permissions
 const (
 	AgentCreate      Permission = "agent:create"

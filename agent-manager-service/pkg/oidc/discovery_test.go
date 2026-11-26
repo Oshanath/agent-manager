@@ -14,11 +14,11 @@
 // specific language governing permissions and limitations
 // under the License.
 
-package gwsvc
+package oidc
 
 import "testing"
 
-func TestBuildOidcDiscoveryURL(t *testing.T) {
+func TestBuildDiscoveryURL(t *testing.T) {
 	cases := []struct {
 		name    string
 		in      string
@@ -60,15 +60,20 @@ func TestBuildOidcDiscoveryURL(t *testing.T) {
 			in:      "https://",
 			wantErr: true,
 		},
+		{
+			name:    "not http(s)",
+			in:      "ftp://idp.example.com",
+			wantErr: true,
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			got, err := buildOidcDiscoveryURL(c.in)
+			got, err := buildDiscoveryURL(c.in)
 			if (err != nil) != c.wantErr {
-				t.Fatalf("buildOidcDiscoveryURL(%q) err = %v, wantErr %v", c.in, err, c.wantErr)
+				t.Fatalf("buildDiscoveryURL(%q) err = %v, wantErr %v", c.in, err, c.wantErr)
 			}
 			if !c.wantErr && got != c.want {
-				t.Errorf("buildOidcDiscoveryURL(%q) = %q, want %q", c.in, got, c.want)
+				t.Errorf("buildDiscoveryURL(%q) = %q, want %q", c.in, got, c.want)
 			}
 		})
 	}

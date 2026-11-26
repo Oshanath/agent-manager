@@ -358,6 +358,33 @@ type ClientInterface interface {
 
 	ReportConsoleActions(ctx context.Context, body ReportConsoleActionsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListTokenIdps request
+	ListTokenIdps(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateTokenIdpWithBody request with any body
+	CreateTokenIdpWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	CreateTokenIdp(ctx context.Context, body CreateTokenIdpJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DiscoverTokenIdpEndpointsWithBody request with any body
+	DiscoverTokenIdpEndpointsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	DiscoverTokenIdpEndpoints(ctx context.Context, body DiscoverTokenIdpEndpointsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListTokenIdpTypes request
+	ListTokenIdpTypes(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteTokenIdp request
+	DeleteTokenIdp(ctx context.Context, tokenIdpName string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetTokenIdp request
+	GetTokenIdp(ctx context.Context, tokenIdpName string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateTokenIdpWithBody request with any body
+	UpdateTokenIdpWithBody(ctx context.Context, tokenIdpName string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	UpdateTokenIdp(ctx context.Context, tokenIdpName string, body UpdateTokenIdpJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetUIManifest request
 	GetUIManifest(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
@@ -1528,6 +1555,126 @@ func (c *Client) ReportConsoleActionsWithBody(ctx context.Context, contentType s
 
 func (c *Client) ReportConsoleActions(ctx context.Context, body ReportConsoleActionsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewReportConsoleActionsRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListTokenIdps(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListTokenIdpsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreateTokenIdpWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateTokenIdpRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreateTokenIdp(ctx context.Context, body CreateTokenIdpJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateTokenIdpRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DiscoverTokenIdpEndpointsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDiscoverTokenIdpEndpointsRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DiscoverTokenIdpEndpoints(ctx context.Context, body DiscoverTokenIdpEndpointsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDiscoverTokenIdpEndpointsRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListTokenIdpTypes(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListTokenIdpTypesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DeleteTokenIdp(ctx context.Context, tokenIdpName string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteTokenIdpRequest(c.Server, tokenIdpName)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetTokenIdp(ctx context.Context, tokenIdpName string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetTokenIdpRequest(c.Server, tokenIdpName)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UpdateTokenIdpWithBody(ctx context.Context, tokenIdpName string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateTokenIdpRequestWithBody(c.Server, tokenIdpName, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UpdateTokenIdp(ctx context.Context, tokenIdpName string, body UpdateTokenIdpJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateTokenIdpRequest(c.Server, tokenIdpName, body)
 	if err != nil {
 		return nil, err
 	}
@@ -5530,6 +5677,255 @@ func NewReportConsoleActionsRequestWithBody(server string, contentType string, b
 	return req, nil
 }
 
+// NewListTokenIdpsRequest generates requests for ListTokenIdps
+func NewListTokenIdpsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/token-idps")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateTokenIdpRequest calls the generic CreateTokenIdp builder with application/json body
+func NewCreateTokenIdpRequest(server string, body CreateTokenIdpJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateTokenIdpRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewCreateTokenIdpRequestWithBody generates requests for CreateTokenIdp with any type of body
+func NewCreateTokenIdpRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/token-idps")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDiscoverTokenIdpEndpointsRequest calls the generic DiscoverTokenIdpEndpoints builder with application/json body
+func NewDiscoverTokenIdpEndpointsRequest(server string, body DiscoverTokenIdpEndpointsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewDiscoverTokenIdpEndpointsRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewDiscoverTokenIdpEndpointsRequestWithBody generates requests for DiscoverTokenIdpEndpoints with any type of body
+func NewDiscoverTokenIdpEndpointsRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/token-idps/discovery")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListTokenIdpTypesRequest generates requests for ListTokenIdpTypes
+func NewListTokenIdpTypesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/token-idps/types")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDeleteTokenIdpRequest generates requests for DeleteTokenIdp
+func NewDeleteTokenIdpRequest(server string, tokenIdpName string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "tokenIdpName", tokenIdpName, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/token-idps/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetTokenIdpRequest generates requests for GetTokenIdp
+func NewGetTokenIdpRequest(server string, tokenIdpName string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "tokenIdpName", tokenIdpName, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/token-idps/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateTokenIdpRequest calls the generic UpdateTokenIdp builder with application/json body
+func NewUpdateTokenIdpRequest(server string, tokenIdpName string, body UpdateTokenIdpJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateTokenIdpRequestWithBody(server, tokenIdpName, "application/json", bodyReader)
+}
+
+// NewUpdateTokenIdpRequestWithBody generates requests for UpdateTokenIdp with any type of body
+func NewUpdateTokenIdpRequestWithBody(server string, tokenIdpName string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "tokenIdpName", tokenIdpName, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/token-idps/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetUIManifestRequest generates requests for GetUIManifest
 func NewGetUIManifestRequest(server string) (*http.Request, error) {
 	var err error
@@ -5868,6 +6264,33 @@ type ClientWithResponsesInterface interface {
 	ReportConsoleActionsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReportConsoleActionsResp, error)
 
 	ReportConsoleActionsWithResponse(ctx context.Context, body ReportConsoleActionsJSONRequestBody, reqEditors ...RequestEditorFn) (*ReportConsoleActionsResp, error)
+
+	// ListTokenIdpsWithResponse request
+	ListTokenIdpsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListTokenIdpsResp, error)
+
+	// CreateTokenIdpWithBodyWithResponse request with any body
+	CreateTokenIdpWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateTokenIdpResp, error)
+
+	CreateTokenIdpWithResponse(ctx context.Context, body CreateTokenIdpJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateTokenIdpResp, error)
+
+	// DiscoverTokenIdpEndpointsWithBodyWithResponse request with any body
+	DiscoverTokenIdpEndpointsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DiscoverTokenIdpEndpointsResp, error)
+
+	DiscoverTokenIdpEndpointsWithResponse(ctx context.Context, body DiscoverTokenIdpEndpointsJSONRequestBody, reqEditors ...RequestEditorFn) (*DiscoverTokenIdpEndpointsResp, error)
+
+	// ListTokenIdpTypesWithResponse request
+	ListTokenIdpTypesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListTokenIdpTypesResp, error)
+
+	// DeleteTokenIdpWithResponse request
+	DeleteTokenIdpWithResponse(ctx context.Context, tokenIdpName string, reqEditors ...RequestEditorFn) (*DeleteTokenIdpResp, error)
+
+	// GetTokenIdpWithResponse request
+	GetTokenIdpWithResponse(ctx context.Context, tokenIdpName string, reqEditors ...RequestEditorFn) (*GetTokenIdpResp, error)
+
+	// UpdateTokenIdpWithBodyWithResponse request with any body
+	UpdateTokenIdpWithBodyWithResponse(ctx context.Context, tokenIdpName string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateTokenIdpResp, error)
+
+	UpdateTokenIdpWithResponse(ctx context.Context, tokenIdpName string, body UpdateTokenIdpJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateTokenIdpResp, error)
 
 	// GetUIManifestWithResponse request
 	GetUIManifestWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetUIManifestResp, error)
@@ -7647,6 +8070,176 @@ func (r ReportConsoleActionsResp) StatusCode() int {
 	return 0
 }
 
+type ListTokenIdpsResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *TokenIdpListResponse
+	JSON401      *ErrorResponse
+	JSON500      *ErrorResponse
+}
+
+// Status returns HTTPResponse.Status
+func (r ListTokenIdpsResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListTokenIdpsResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type CreateTokenIdpResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *TokenIdpDocument
+	JSON400      *ErrorResponse
+	JSON401      *ErrorResponse
+	JSON409      *ErrorResponse
+	JSON500      *ErrorResponse
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateTokenIdpResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateTokenIdpResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type DiscoverTokenIdpEndpointsResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *TokenIdpDiscoveryResponse
+	JSON400      *ErrorResponse
+	JSON401      *ErrorResponse
+}
+
+// Status returns HTTPResponse.Status
+func (r DiscoverTokenIdpEndpointsResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DiscoverTokenIdpEndpointsResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ListTokenIdpTypesResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *TokenIdpTypeListResponse
+	JSON401      *ErrorResponse
+}
+
+// Status returns HTTPResponse.Status
+func (r ListTokenIdpTypesResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListTokenIdpTypesResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type DeleteTokenIdpResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON401      *ErrorResponse
+	JSON404      *ErrorResponse
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteTokenIdpResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteTokenIdpResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetTokenIdpResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *TokenIdpDocument
+	JSON401      *ErrorResponse
+	JSON404      *ErrorResponse
+}
+
+// Status returns HTTPResponse.Status
+func (r GetTokenIdpResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetTokenIdpResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UpdateTokenIdpResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *TokenIdpDocument
+	JSON400      *ErrorResponse
+	JSON401      *ErrorResponse
+	JSON404      *ErrorResponse
+	JSON409      *ErrorResponse
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateTokenIdpResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateTokenIdpResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type GetUIManifestResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -8525,6 +9118,93 @@ func (c *ClientWithResponses) ReportConsoleActionsWithResponse(ctx context.Conte
 		return nil, err
 	}
 	return ParseReportConsoleActionsResp(rsp)
+}
+
+// ListTokenIdpsWithResponse request returning *ListTokenIdpsResp
+func (c *ClientWithResponses) ListTokenIdpsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListTokenIdpsResp, error) {
+	rsp, err := c.ListTokenIdps(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListTokenIdpsResp(rsp)
+}
+
+// CreateTokenIdpWithBodyWithResponse request with arbitrary body returning *CreateTokenIdpResp
+func (c *ClientWithResponses) CreateTokenIdpWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateTokenIdpResp, error) {
+	rsp, err := c.CreateTokenIdpWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateTokenIdpResp(rsp)
+}
+
+func (c *ClientWithResponses) CreateTokenIdpWithResponse(ctx context.Context, body CreateTokenIdpJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateTokenIdpResp, error) {
+	rsp, err := c.CreateTokenIdp(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateTokenIdpResp(rsp)
+}
+
+// DiscoverTokenIdpEndpointsWithBodyWithResponse request with arbitrary body returning *DiscoverTokenIdpEndpointsResp
+func (c *ClientWithResponses) DiscoverTokenIdpEndpointsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DiscoverTokenIdpEndpointsResp, error) {
+	rsp, err := c.DiscoverTokenIdpEndpointsWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDiscoverTokenIdpEndpointsResp(rsp)
+}
+
+func (c *ClientWithResponses) DiscoverTokenIdpEndpointsWithResponse(ctx context.Context, body DiscoverTokenIdpEndpointsJSONRequestBody, reqEditors ...RequestEditorFn) (*DiscoverTokenIdpEndpointsResp, error) {
+	rsp, err := c.DiscoverTokenIdpEndpoints(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDiscoverTokenIdpEndpointsResp(rsp)
+}
+
+// ListTokenIdpTypesWithResponse request returning *ListTokenIdpTypesResp
+func (c *ClientWithResponses) ListTokenIdpTypesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListTokenIdpTypesResp, error) {
+	rsp, err := c.ListTokenIdpTypes(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListTokenIdpTypesResp(rsp)
+}
+
+// DeleteTokenIdpWithResponse request returning *DeleteTokenIdpResp
+func (c *ClientWithResponses) DeleteTokenIdpWithResponse(ctx context.Context, tokenIdpName string, reqEditors ...RequestEditorFn) (*DeleteTokenIdpResp, error) {
+	rsp, err := c.DeleteTokenIdp(ctx, tokenIdpName, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteTokenIdpResp(rsp)
+}
+
+// GetTokenIdpWithResponse request returning *GetTokenIdpResp
+func (c *ClientWithResponses) GetTokenIdpWithResponse(ctx context.Context, tokenIdpName string, reqEditors ...RequestEditorFn) (*GetTokenIdpResp, error) {
+	rsp, err := c.GetTokenIdp(ctx, tokenIdpName, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetTokenIdpResp(rsp)
+}
+
+// UpdateTokenIdpWithBodyWithResponse request with arbitrary body returning *UpdateTokenIdpResp
+func (c *ClientWithResponses) UpdateTokenIdpWithBodyWithResponse(ctx context.Context, tokenIdpName string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateTokenIdpResp, error) {
+	rsp, err := c.UpdateTokenIdpWithBody(ctx, tokenIdpName, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateTokenIdpResp(rsp)
+}
+
+func (c *ClientWithResponses) UpdateTokenIdpWithResponse(ctx context.Context, tokenIdpName string, body UpdateTokenIdpJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateTokenIdpResp, error) {
+	rsp, err := c.UpdateTokenIdp(ctx, tokenIdpName, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateTokenIdpResp(rsp)
 }
 
 // GetUIManifestWithResponse request returning *GetUIManifestResp
@@ -11604,6 +12284,300 @@ func ParseReportConsoleActionsResp(rsp *http.Response) (*ReportConsoleActionsRes
 			return nil, err
 		}
 		response.JSON429 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListTokenIdpsResp parses an HTTP response from a ListTokenIdpsWithResponse call
+func ParseListTokenIdpsResp(rsp *http.Response) (*ListTokenIdpsResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListTokenIdpsResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TokenIdpListResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateTokenIdpResp parses an HTTP response from a CreateTokenIdpWithResponse call
+func ParseCreateTokenIdpResp(rsp *http.Response) (*CreateTokenIdpResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateTokenIdpResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest TokenIdpDocument
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDiscoverTokenIdpEndpointsResp parses an HTTP response from a DiscoverTokenIdpEndpointsWithResponse call
+func ParseDiscoverTokenIdpEndpointsResp(rsp *http.Response) (*DiscoverTokenIdpEndpointsResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DiscoverTokenIdpEndpointsResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TokenIdpDiscoveryResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListTokenIdpTypesResp parses an HTTP response from a ListTokenIdpTypesWithResponse call
+func ParseListTokenIdpTypesResp(rsp *http.Response) (*ListTokenIdpTypesResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListTokenIdpTypesResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TokenIdpTypeListResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteTokenIdpResp parses an HTTP response from a DeleteTokenIdpWithResponse call
+func ParseDeleteTokenIdpResp(rsp *http.Response) (*DeleteTokenIdpResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteTokenIdpResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetTokenIdpResp parses an HTTP response from a GetTokenIdpWithResponse call
+func ParseGetTokenIdpResp(rsp *http.Response) (*GetTokenIdpResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetTokenIdpResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TokenIdpDocument
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateTokenIdpResp parses an HTTP response from a UpdateTokenIdpWithResponse call
+func ParseUpdateTokenIdpResp(rsp *http.Response) (*UpdateTokenIdpResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateTokenIdpResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TokenIdpDocument
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	}
 
