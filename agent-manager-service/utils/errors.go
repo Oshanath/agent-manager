@@ -49,11 +49,23 @@ var (
 	ErrInvalidGatewayConfig = errors.New("invalid gateway configuration")
 
 	// Token IdP errors
-	ErrTokenIdpNotFound    = errors.New("token IdP not found")                                         // 404
-	ErrTokenIdpHandleTaken = errors.New("a token IdP with that id already exists in the organization") // 409
+	ErrTokenIdpNotFound    = errors.New("token IdP not found")                                           // 404
+	ErrTokenIdpHandleTaken = errors.New("a token IdP with that name already exists in the organization") // 409
 	// ErrTokenIdpImmutable classifies a change to something fixed when the token IdP was created
 	// (its driver, or whether it registers applications). Maps to 409.
 	ErrTokenIdpImmutable = errors.New("token IdP property is fixed at creation")
+	// ErrTokenIdpHasOAuth2Keys refuses deleting a token IdP that OAuth2 keys still belong to. Maps to 409.
+	ErrTokenIdpHasOAuth2Keys = errors.New("token IdP has OAuth2 keys")
+	// ErrTokenIdpDisabled refuses issuing a key or a token through a disabled token IdP. Maps to 409.
+	ErrTokenIdpDisabled = errors.New("token IdP is disabled")
+
+	// OAuth2 key errors
+	ErrOAuth2KeyNotFound    = errors.New("OAuth2 key not found")                                            // 404
+	ErrOAuth2KeyHandleTaken = errors.New("an OAuth2 key with that name already exists in the organization") // 409
+	ErrOAuth2KeyClientTaken = errors.New("an OAuth2 key for that client already exists for the token IdP")  // 409
+	// ErrOAuth2KeyCannotGetToken classifies a key whose client cannot get a usable token here; the
+	// error's message says why. Maps to 409.
+	ErrOAuth2KeyCannotGetToken = errors.New("the OAuth2 key cannot get a token here")
 
 	// ErrEnvironmentHasNoGateway is returned when an API agent would be created, built, deployed or
 	// promoted into an environment with no ingress gateway. Maps to 409.

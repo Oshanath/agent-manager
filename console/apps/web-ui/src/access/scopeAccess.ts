@@ -45,6 +45,8 @@ const llmProxy = gatewayResource('llm-proxies');
 const mcpServer = gatewayResource('mcp-servers');
 const evaluator = resource('evaluator');
 const monitor = resource('monitor');
+const tokenIdp = resource('token-idp');
+const oauth2Key = resource('oauth2-key');
 const members = ['amp:org:invite-member', 'amp:org:remove-member'];
 const roleScopes = ['amp:role:read', ...crud('role')];
 const groupScopes = ['amp:group:read', ...crud('group')];
@@ -62,10 +64,13 @@ export const SCOPE_RULES: Record<keyof FeatureAccessConfig, ScopeRule> = {
   gateway_read: gateway.read,
   gateway_write: gateway.write,
   gateway_token_write: { anyOf: [gatewayScope('gateways', 'token-manage')] },
-  token_idp_read: { anyOf: ['amp:token-idp:read'] },
+  token_idp_read: tokenIdp.read,
   token_idp_create: { anyOf: ['amp:token-idp:create'] },
   token_idp_update: { anyOf: ['amp:token-idp:update'] },
   token_idp_delete: { anyOf: ['amp:token-idp:delete'] },
+  oauth2_key_read: oauth2Key.read,
+  oauth2_key_create: { anyOf: ['amp:oauth2-key:create'] },
+  oauth2_key_delete: { anyOf: ['amp:oauth2-key:delete'] },
   llm_provider_read: llmProvider.read,
   llm_provider_write: llmProvider.write,
   llm_provider_api_key_manage: { anyOf: [gatewayScope('llm-providers', 'api-key-manage')] },

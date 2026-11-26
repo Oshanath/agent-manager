@@ -97,6 +97,23 @@ export const generatedRouteMap =  {
             }
           }
         },
+        "credentials": {
+          "path": "/org/:orgId/credentials",
+          "wildPath": "/org/:orgId/credentials/*",
+          "children": {
+            "oauth2Keys": {
+              "path": "/org/:orgId/credentials/oauth2-keys",
+              "wildPath": "/org/:orgId/credentials/oauth2-keys/*",
+              "children": {
+                "add": {
+                  "path": "/org/:orgId/credentials/oauth2-keys/add",
+                  "wildPath": "/org/:orgId/credentials/oauth2-keys/add/*",
+                  "children": {}
+                }
+              }
+            }
+          }
+        },
         "llmProviders": {
           "path": "/org/:orgId/llm-providers",
           "wildPath": "/org/:orgId/llm-providers/*",

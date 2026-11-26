@@ -81,16 +81,6 @@ func Types() []string {
 	return types
 }
 
-// TypeLabel is the display name for a type, falling back to the type itself. The fallback matters
-// for a stored key manager whose type names a driver this build no longer ships: showing the raw
-// string is the truthful answer, where inventing a label would hide that it is unresolvable.
-func TypeLabel(typ string) string {
-	if d, ok := drivers[typ]; ok {
-		return d.label
-	}
-	return typ
-}
-
 // TypeOption describes a registered driver for a type selector.
 //
 // KeyCreation lets a caller split the list by what a driver does rather than by naming a particular
@@ -99,23 +89,22 @@ type TypeOption struct {
 	Type        string
 	Label       string
 	KeyCreation string
+	// Properties are what the driver's key form offers.
+	Properties []Property
 }
 
 // TypeOptions describes every registered driver, sorted by type. Each is read from a driver built
-// with no configuration: its metadata is a fact about the driver, not about a configured key
+// with no configuration: its properties are a fact about the driver, not about a configured key
 // manager, and nothing is dialled until a key operation runs.
 func TypeOptions() []TypeOption {
 	options := make([]TypeOption, 0, len(drivers))
 	for _, typ := range Types() {
 		km := drivers[typ].create(Config{}, nil)
-		keyCreation := km.KeyCreation()
-		if keyCreation == "" {
-			keyCreation = KeyCreationRegister
-		}
 		options = append(options, TypeOption{
 			Type:        typ,
 			Label:       drivers[typ].label,
-			KeyCreation: keyCreation,
+			KeyCreation: km.KeyCreation(),
+			Properties:  km.Properties(),
 		})
 	}
 	return options

@@ -116,6 +116,23 @@ export const rootRouteMap: AppRoute = {
                         },
                     },
                 },
+                credentials: {
+                    path: 'credentials',
+                    index: true,
+                    children: {
+                        oauth2Keys: {
+                            path: 'oauth2-keys',
+                            index: true,
+                            children: {
+                                add: {
+                                    path: 'add',
+                                    index: true,
+                                    children: {},
+                                },
+                            },
+                        },
+                    },
+                },
                 llmProviders: {
                     path: 'llm-providers',
                     index: true,

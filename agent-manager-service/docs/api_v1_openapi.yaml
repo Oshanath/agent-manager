@@ -1033,6 +1033,235 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: OAuth2 keys still use the token IdP
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ============================================
+  # OAUTH2 KEY ENDPOINTS
+  # ============================================
+
+  /oauth2-keys:
+    get:
+      tags:
+        - OAuth2 Keys
+      summary: List OAuth2 keys
+      description: |
+        Lists the organization's OAuth2 keys: OAuth2 clients registered on, or recorded for, its
+        token IdPs. Each item is an OAuth2Key document without `spec.properties`, which only a
+        read of one key fetches from the token IdP. Client secrets are never stored, so none is
+        returned.
+      operationId: listOAuth2Keys
+      responses:
+        "200":
+          description: OAuth2 key list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuth2KeyListResponse"
+        "401":
+          description: Unauthorized - invalid or missing authentication
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      tags:
+        - OAuth2 Keys
+      summary: Create an OAuth2 key
+      description: |
+        On a token IdP that registers applications, registers an OAuth2 client for the client
+        credentials grant over Dynamic Client Registration (RFC 7591), and returns its client secret.
+        This is the only response that carries the secret: it is not stored. On a `provision` token
+        IdP, records the client ID of a client created in the identity server (`client_id`).
+        The secret is in `status.clientSecret`.
+
+        `spec.tokenIdp` is the token IdP's metadata.name. `spec.properties` are the members the
+        token IdP type's `keyProperties` declare; any other is refused.
+      operationId: createOAuth2Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OAuth2KeyDocument"
+      responses:
+        "201":
+          description: OAuth2 key created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuth2KeyDocument"
+        "400":
+          description: Invalid document or properties, or the token IdP rejected them
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized - invalid or missing authentication
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Token IdP not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: The token IdP is disabled, or the name or the client is already taken
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: The token IdP could not complete the request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /oauth2-keys/{keyName}:
+    parameters:
+      - name: keyName
+        in: path
+        required: true
+        description: The OAuth2 key's metadata.name
+        schema:
+          type: string
+          pattern: "^[a-zA-Z0-9_-]+$"
+          minLength: 1
+          maxLength: 255
+    get:
+      tags:
+        - OAuth2 Keys
+      summary: Get an OAuth2 key
+      description: The key, with spec.properties read back from the token IdP where it supports that.
+      operationId: getOAuth2Key
+      responses:
+        "200":
+          description: OAuth2 key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuth2KeyDocument"
+        "401":
+          description: Unauthorized - invalid or missing authentication
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: OAuth2 key not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: The token IdP could not complete the request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      tags:
+        - OAuth2 Keys
+      summary: Delete an OAuth2 key
+      description: |
+        Deletes the OAuth2 client at the token IdP, then the key. A client already gone from the
+        token IdP is not an error. A `provision` token IdP's client is left in place: the platform
+        did not create it.
+      operationId: deleteOAuth2Key
+      responses:
+        "204":
+          description: OAuth2 key deleted
+        "401":
+          description: Unauthorized - invalid or missing authentication
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: OAuth2 key not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: The token IdP could not complete the request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /oauth2-keys/{keyName}/token:
+    parameters:
+      - name: keyName
+        in: path
+        required: true
+        description: The OAuth2 key's metadata.name
+        schema:
+          type: string
+          pattern: "^[a-zA-Z0-9_-]+$"
+          minLength: 1
+          maxLength: 255
+    post:
+      tags:
+        - OAuth2 Keys
+      summary: Generate an access token
+      description: |
+        Requests an access token from the token IdP with the client credentials grant (RFC 6749
+        §4.4), presenting the key's client ID and the client secret in the request. The secret is
+        used for this request only and never stored.
+      operationId: generateOAuth2KeyToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OAuth2KeyTokenRequest"
+      responses:
+        "200":
+          description: Access token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuth2KeyTokenResponse"
+        "400":
+          description: The token IdP refused the client secret or the scopes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized - invalid or missing authentication
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: OAuth2 key not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: The token IdP is disabled, or the client cannot get a token here
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: The token IdP could not complete the request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   # ============================================
   # AI GATEWAY ENDPOINTS
@@ -5473,7 +5702,7 @@ components:
         count:
           type: integer
           format: int32
-          description: Number of items in this page.
+          description: Number of items in the list.
         list:
           type: array
           items:
@@ -5484,6 +5713,7 @@ components:
         - type
         - label
         - keyCreation
+        - keyProperties
       properties:
         type:
           type: string
@@ -5494,6 +5724,61 @@ components:
         keyCreation:
           type: string
           enum: [register, provide]
+        keyProperties:
+          type: array
+          description: The properties an OAuth2 key on a token IdP of this type takes.
+          items:
+            $ref: "#/components/schemas/TokenIdpKeyProperty"
+    TokenIdpKeyProperty:
+      type: object
+      required:
+        - name
+        - label
+        - type
+        - required
+      properties:
+        name:
+          type: string
+          description: The member name, an RFC 7591 client metadata name where one exists.
+          example: client_name
+        label:
+          type: string
+        type:
+          type: string
+          enum: [string, string_list, uri, number, boolean, select, multiselect]
+        description:
+          type: string
+        required:
+          type: boolean
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/TokenIdpKeyPropertyOption"
+        requiredWhen:
+          $ref: "#/components/schemas/TokenIdpKeyPropertyCondition"
+    TokenIdpKeyPropertyOption:
+      type: object
+      required:
+        - value
+        - label
+      properties:
+        value:
+          type: string
+        label:
+          type: string
+    TokenIdpKeyPropertyCondition:
+      type: object
+      description: The property is required only when another property holds one of these values.
+      required:
+        - property
+        - anyOf
+      properties:
+        property:
+          type: string
+        anyOf:
+          type: array
+          items:
+            type: string
     TokenIdpTypeListResponse:
       type: object
       required:
@@ -5524,3 +5809,126 @@ components:
           type: string
         registrationEndpoint:
           type: string
+    OAuth2KeyDocument:
+      type: object
+      description: |
+        An OAuth2 key as a document; metadata.name is its handle, unique in the organization.
+        A key cannot be updated: delete it and create another.
+      required:
+        - apiVersion
+        - kind
+        - metadata
+        - spec
+      properties:
+        apiVersion:
+          type: string
+          enum:
+            - ai-control-plane.choreolabs.com/v1
+        kind:
+          type: string
+          description: Must match the route; never ignored.
+          enum:
+            - OAuth2Key
+        metadata:
+          $ref: "#/components/schemas/DocumentMetadata"
+        spec:
+          $ref: "#/components/schemas/OAuth2KeySpec"
+        status:
+          $ref: "#/components/schemas/OAuth2KeyStatus"
+    OAuth2KeySpec:
+      type: object
+      required:
+        - tokenIdp
+      properties:
+        tokenIdp:
+          type: string
+          maxLength: 255
+          description: The metadata.name of the token IdP the client is on.
+        properties:
+          type: object
+          additionalProperties: true
+          description: |
+            The values for the token IdP type's keyProperties. Read back from the token IdP when
+            one key is read; left out of a list. Required on create when the type declares a
+            required property.
+          example:
+            client_name: Orders service
+    OAuth2KeyStatus:
+      type: object
+      readOnly: true
+      description: Server-populated and ignored on input.
+      required:
+        - displayName
+        - tokenIdpDisplayName
+        - clientId
+      properties:
+        displayName:
+          type: string
+          description: The client's name at the token IdP, from `client_name`.
+          example: Orders service
+        tokenIdpDisplayName:
+          type: string
+        clientId:
+          type: string
+        clientSecret:
+          type: string
+          description: Only in the response that registered the client. It is not stored.
+        tokenEndpoint:
+          type: string
+          description: Where the key gets tokens. Returned when the key is created or read.
+    OAuth2KeyListResponse:
+      type: object
+      required:
+        - count
+        - list
+      properties:
+        count:
+          type: integer
+          format: int32
+          description: Number of items in the list.
+        list:
+          type: array
+          items:
+            $ref: "#/components/schemas/OAuth2KeyDocument"
+    OAuth2KeyTokenRequest:
+      type: object
+      required:
+        - clientSecret
+      properties:
+        clientSecret:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 4096
+        scopes:
+          type: array
+          items:
+            type: string
+            maxLength: 255
+        validityPeriod:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Requested lifetime in seconds. A token IdP may ignore it.
+    OAuth2KeyTokenResponse:
+      type: object
+      required:
+        - accessToken
+        - tokenType
+        - expiresIn
+        - scopes
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          example: Bearer
+        expiresIn:
+          type: integer
+          format: int32
+          description: Lifetime in seconds; 0 when the token IdP did not say.
+        scopes:
+          type: array
+          description: The scopes granted, which may be narrower than those requested.
+          items:
+            type: string

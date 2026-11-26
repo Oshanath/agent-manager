@@ -95,6 +95,14 @@ const (
 	TokenIdpDelete Permission = "token-idp:delete"
 )
 
+// OAuth2 key permissions: OAuth2 clients on the organization's token IdPs. Read also generates a
+// token, which takes the client secret.
+const (
+	OAuth2KeyCreate Permission = "oauth2-key:create"
+	OAuth2KeyRead   Permission = "oauth2-key:read"
+	OAuth2KeyDelete Permission = "oauth2-key:delete"
+)
+
 // Agent permissions
 const (
 	AgentCreate      Permission = "agent:create"

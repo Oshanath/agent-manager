@@ -182,6 +182,11 @@ func guardedRoutes(org string) []guardedRoute {
 		{http.MethodPost, "/api/v1/token-idps", []string{"amp:token-idp:create"}},
 		{http.MethodPut, "/api/v1/token-idps/" + absentName, []string{"amp:token-idp:update"}},
 		{http.MethodDelete, "/api/v1/token-idps/" + absentName, []string{"amp:token-idp:delete"}},
+		{http.MethodGet, "/api/v1/oauth2-keys", []string{"amp:oauth2-key:read"}},
+		{http.MethodPost, "/api/v1/oauth2-keys", []string{"amp:oauth2-key:create"}},
+		{http.MethodDelete, "/api/v1/oauth2-keys/" + absentName, []string{"amp:oauth2-key:delete"}},
+		// Issues an access token: read suffices because the caller must also hold the client secret.
+		{http.MethodPost, "/api/v1/oauth2-keys/" + absentName + "/token", []string{"amp:oauth2-key:read"}},
 
 		// --- Catalog ----------------------------------------------------------
 		{http.MethodGet, gwOrgBase + "/catalog", []string{"amp:ai-gateway:catalog.read"}},

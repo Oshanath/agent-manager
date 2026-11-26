@@ -19,6 +19,7 @@
 import { LLMProvidersComponent } from './LLMProviders.Component';
 import { LLMProvidersOrganization } from './LLMProviders.Organization';
 import { AddLLMProvidersOrganization } from './AddLLMProviders.Organization';
+import { CredentialsAPIKeysTab } from './subComponents/CredentialsAPIKeysTab';
 import type { PageMetadata } from '@agent-management-platform/types';
 import { BrainCircuit } from '@wso2/oxygen-ui-icons-react';
 
@@ -39,6 +40,7 @@ export {
   LLMProvidersComponent,
   LLMProvidersOrganization,
   AddLLMProvidersOrganization,
+  CredentialsAPIKeysTab,
 };
 
 // The add-provider form lives in shared-component (other modules use it);

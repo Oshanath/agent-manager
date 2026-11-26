@@ -133,7 +133,7 @@ describe("APIKeysManager", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Revoke API key" })[0]);
     expect(screen.getByText(/Are you sure you want to revoke "Prod key"\?/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
-    expect(onRevoke).toHaveBeenCalledWith("prod-key");
+    expect(onRevoke).toHaveBeenCalledWith("prod-key", expect.objectContaining({ name: "prod-key" }));
   });
 
   it("records a cancelled revoke and does not revoke", () => {
@@ -231,5 +231,50 @@ describe("APIKeysManager", () => {
       </ConfirmationDialogProvider>,
     );
     expect(screen.getByRole("button", { name: "Creating..." })).toBeDisabled();
+  });
+
+  describe("with several owners", () => {
+    const owners = [
+      { id: "p1", label: "OpenAI" },
+      { id: "p2", label: "Anthropic" },
+    ];
+    const ownedKeys = [{ ...keys[0], ownerId: "p2" }];
+
+    it("names each key's owner", () => {
+      setup({ keys: ownedKeys, owners, ownerLabel: "LLM service provider" });
+      expect(screen.getByText("LLM service provider")).toBeInTheDocument();
+      expect(screen.getByText("Anthropic")).toBeInTheDocument();
+    });
+
+    it("asks for an owner before creating, and creates the key for it", async () => {
+      const { onCreate } = setup({ keys: ownedKeys, owners, ownerLabel: "LLM service provider" });
+      onCreate.mockResolvedValue("sk-plaintext");
+      fireEvent.click(screen.getByRole("button", { name: /Create API key/ }));
+      const create = await screen.findByRole("button", { name: "Create" });
+      fireEvent.change(nameInput(), { target: { value: "Prod Key" } });
+      expect(create).toBeDisabled();
+      expect(screen.getByText("Choose the LLM service provider")).toBeInTheDocument();
+
+      fireEvent.mouseDown(screen.getAllByRole("combobox")[0]);
+      fireEvent.click(screen.getByRole("option", { name: "OpenAI" }));
+      expect(create).toBeEnabled();
+      await act(async () => {
+        fireEvent.click(create);
+      });
+      expect(onCreate.mock.calls[0][0]).toMatchObject({ displayName: "Prod Key", ownerId: "p1" });
+    });
+
+    it("preselects a lone owner", async () => {
+      const { onCreate } = setup({ keys: [], owners: [owners[0]], ownerLabel: "LLM service provider" });
+      onCreate.mockResolvedValue("sk-plaintext");
+      fireEvent.click(screen.getAllByRole("button", { name: /Create API key/ })[0]);
+      const create = await screen.findByRole("button", { name: "Create" });
+      fireEvent.change(nameInput(), { target: { value: "Prod Key" } });
+      expect(create).toBeEnabled();
+      await act(async () => {
+        fireEvent.click(create);
+      });
+      expect(onCreate.mock.calls[0][0]).toMatchObject({ ownerId: "p1" });
+    });
   });
 });

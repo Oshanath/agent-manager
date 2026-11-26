@@ -43,6 +43,8 @@ Some actions have their own permission and so their own key: `gateway_token_writ
 (self-hosted gateway registration tokens), and `member_read`, `member_invite` and
 `member_remove` (organization users). Token IdPs have no `_write`: `token_idp_read`,
 `token_idp_create`, `token_idp_update` and `token_idp_delete` (`useTokenIdpFeatures`).
+OAuth2 keys likewise: `oauth2_key_read` (which also covers generating a token), `oauth2_key_create`
+and `oauth2_key_delete` (`useCredentialsFeatures`).
 
 Read gates nav items; write hides create, edit and delete controls. This is a UX
 hint only — the server still enforces permissions.

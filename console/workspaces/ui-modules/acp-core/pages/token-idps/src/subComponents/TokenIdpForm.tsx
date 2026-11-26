@@ -154,7 +154,12 @@ export function TokenIdpForm({ orgName, types, stored, returnTo }: TokenIdpFormP
     const offered = registeringTypes(types);
     // A stored type this build no longer ships still shows (the field is locked on edit).
     if (values.type && !offered.some((t) => t.type === values.type)) {
-      const missing: TokenIdpType = { type: values.type, label: values.type, keyCreation: "register" };
+      const missing: TokenIdpType = {
+        type: values.type,
+        label: values.type,
+        keyCreation: "register",
+        keyProperties: [],
+      };
       return [...offered, missing];
     }
     return offered;

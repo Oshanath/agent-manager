@@ -529,6 +529,7 @@ function PanelModules({
           component: panelComponentFor(contribution),
           order: contribution.order,
           width: contribution.width,
+          label: contribution.label,
         });
       }
     }

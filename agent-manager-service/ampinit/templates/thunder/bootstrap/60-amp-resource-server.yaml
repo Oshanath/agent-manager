@@ -83,6 +83,14 @@ resources:
       - { name: Read, handle: read, description: "View token IdPs" }
       - { name: Update, handle: update, description: "Update a token IdP" }
       - { name: Delete, handle: delete, description: "Delete a token IdP" }
+  - name: OAuth2 Key
+    handle: oauth2-key
+    parent: amp
+    description: OAuth2 clients on the organization's token IdPs
+    actions:
+      - { name: Create, handle: create, description: "Create an OAuth2 key" }
+      - { name: Read, handle: read, description: "View OAuth2 keys and generate tokens with them" }
+      - { name: Delete, handle: delete, description: "Delete an OAuth2 key" }
   - name: Agent
     handle: agent
     parent: amp

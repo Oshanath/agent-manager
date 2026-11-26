@@ -65,6 +65,10 @@ export interface FeatureAccessConfig {
   token_idp_create: boolean;
   token_idp_update: boolean;
   token_idp_delete: boolean;
+  /** OAuth2 keys: read also covers generating a token with a key. */
+  oauth2_key_read: boolean;
+  oauth2_key_create: boolean;
+  oauth2_key_delete: boolean;
   llm_provider_read: boolean;
   llm_provider_write: boolean;
   /** Create, rotate and revoke an LLM provider's API keys. */

@@ -37,6 +37,8 @@ export interface ExternalComponentModule extends ExternalModuleCore {
   order?: number;
   /** Requested width where the mount point lays panels out in rows. */
   width?: 'full' | 'half';
+  /** Tab title where the mount point shows panels as tabs. */
+  label?: string;
 }
 
 export interface ExternalNavItem extends ExternalModuleCore {

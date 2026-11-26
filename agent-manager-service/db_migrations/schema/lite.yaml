@@ -190,6 +190,30 @@ tables:
       - {columns: [org_id, secret_id], references: secrets, ref_columns: [org_id, id]}
     indexes: [[secret_id]]
 
+  # An OAuth2 client registered on, or recorded for, a token IdP; handle is its document's
+  # metadata.name. Its client secret is never stored.
+  # secret_id holds the RFC 7592 registration access token, when the token IdP issued one.
+  - name: oauth2_keys
+    columns:
+      - {name: id, type: id}
+      - {name: org_id, type: id}
+      - {name: handle, type: text, size: 255}
+      - {name: token_idp_id, type: id}
+      - {name: display_name, type: text, size: 255}
+      - {name: client_id, type: text, size: 255}
+      - {name: config, type: json}
+      - {name: secret_id, type: id, nullable: true}
+      - {name: created_by, type: text, size: 255, nullable: true}
+      - {name: created_at, type: time}
+      - {name: updated_at, type: time}
+    primary_key: [id]
+    unique: [[org_id, handle], [org_id, token_idp_id, client_id]]
+    foreign_keys:
+      - {columns: [org_id], references: organizations, ref_columns: [id]}
+      - {columns: [org_id, token_idp_id], references: token_idps, ref_columns: [org_id, id]}
+      - {columns: [org_id, secret_id], references: secrets, ref_columns: [org_id, id]}
+    indexes: [[secret_id]]
+
   # --- Events -------------------------------------------------------------------------------
 
   - name: event_destinations

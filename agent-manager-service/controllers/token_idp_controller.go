@@ -140,6 +140,8 @@ func writeTokenIdpError(w http.ResponseWriter, r *http.Request, err error, fallb
 		httpx.WriteErrorResponse(w, http.StatusNotFound, "Token IdP not found")
 	case errors.Is(err, utils.ErrOrganizationNotFound):
 		httpx.WriteErrorResponse(w, http.StatusNotFound, "Organization not found")
+	case errors.Is(err, utils.ErrTokenIdpHasOAuth2Keys):
+		httpx.WriteErrorResponse(w, http.StatusConflict, "OAuth2 keys still use this token IdP. Delete them first.")
 	case errors.Is(err, utils.ErrTokenIdpHandleTaken):
 		httpx.WriteErrorResponse(w, http.StatusConflict, "A token IdP with that name already exists in this organization.")
 	case errors.Is(err, utils.ErrTokenIdpImmutable):
@@ -148,6 +150,7 @@ func writeTokenIdpError(w http.ResponseWriter, r *http.Request, err error, fallb
 	case errors.Is(err, httpx.ErrConflict):
 		httpx.WriteErrorResponse(w, http.StatusConflict, "The token IdP changed while you were editing it. Reload it and try again.")
 	case httpx.IsValidationError(err) != nil:
+		logger.GetLogger(r.Context()).Warn(fallback, "error", err)
 		httpx.WriteValidationErrorResponse(w, err)
 	case errors.Is(err, audit.ErrRecorderUnavailable):
 		logger.GetLogger(r.Context()).Error(fallback, "error", err)

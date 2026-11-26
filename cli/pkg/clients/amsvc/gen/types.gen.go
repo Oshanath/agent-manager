@@ -322,6 +322,36 @@ func (e HealthCheckType) Valid() bool {
 	}
 }
 
+// Defines values for OAuth2KeyDocumentApiVersion.
+const (
+	OAuth2KeyDocumentApiVersionAiControlPlaneChoreolabsComv1 OAuth2KeyDocumentApiVersion = "ai-control-plane.choreolabs.com/v1"
+)
+
+// Valid indicates whether the value is a known member of the OAuth2KeyDocumentApiVersion enum.
+func (e OAuth2KeyDocumentApiVersion) Valid() bool {
+	switch e {
+	case OAuth2KeyDocumentApiVersionAiControlPlaneChoreolabsComv1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OAuth2KeyDocumentKind.
+const (
+	OAuth2Key OAuth2KeyDocumentKind = "OAuth2Key"
+)
+
+// Valid indicates whether the value is a known member of the OAuth2KeyDocumentKind enum.
+func (e OAuth2KeyDocumentKind) Valid() bool {
+	switch e {
+	case OAuth2Key:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProvisioningType.
 const (
 	ProvisioningTypeExternal ProvisioningType = "external"
@@ -342,13 +372,13 @@ func (e ProvisioningType) Valid() bool {
 
 // Defines values for TokenIdpDocumentApiVersion.
 const (
-	TokenIdpDocumentApiVersionAiControlPlaneChoreolabsComv1 TokenIdpDocumentApiVersion = "ai-control-plane.choreolabs.com/v1"
+	AiControlPlaneChoreolabsComv1 TokenIdpDocumentApiVersion = "ai-control-plane.choreolabs.com/v1"
 )
 
 // Valid indicates whether the value is a known member of the TokenIdpDocumentApiVersion enum.
 func (e TokenIdpDocumentApiVersion) Valid() bool {
 	switch e {
-	case TokenIdpDocumentApiVersionAiControlPlaneChoreolabsComv1:
+	case AiControlPlaneChoreolabsComv1:
 		return true
 	default:
 		return false
@@ -364,6 +394,39 @@ const (
 func (e TokenIdpDocumentKind) Valid() bool {
 	switch e {
 	case TokenIdp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TokenIdpKeyPropertyType.
+const (
+	Boolean     TokenIdpKeyPropertyType = "boolean"
+	Multiselect TokenIdpKeyPropertyType = "multiselect"
+	Number      TokenIdpKeyPropertyType = "number"
+	Select      TokenIdpKeyPropertyType = "select"
+	String      TokenIdpKeyPropertyType = "string"
+	StringList  TokenIdpKeyPropertyType = "string_list"
+	Uri         TokenIdpKeyPropertyType = "uri"
+)
+
+// Valid indicates whether the value is a known member of the TokenIdpKeyPropertyType enum.
+func (e TokenIdpKeyPropertyType) Valid() bool {
+	switch e {
+	case Boolean:
+		return true
+	case Multiselect:
+		return true
+	case Number:
+		return true
+	case Select:
+		return true
+	case String:
+		return true
+	case StringList:
+		return true
+	case Uri:
 		return true
 	default:
 		return false
@@ -1405,6 +1468,82 @@ type JWKS struct {
 // Labels User-defined key/value labels. Keys are 1-63 characters of [a-zA-Z0-9._-] starting and ending alphanumeric (not enforceable here as an OpenAPI 3.0 property-name pattern — validated server-side); values follow the same rules but may be empty. At most 10 labels per resource.
 type Labels map[string]string
 
+// OAuth2KeyDocument An OAuth2 key as a document; metadata.name is its handle, unique in the organization.
+// A key cannot be updated: delete it and create another.
+type OAuth2KeyDocument struct {
+	ApiVersion OAuth2KeyDocumentApiVersion `json:"apiVersion"`
+
+	// Kind Must match the route; never ignored.
+	Kind OAuth2KeyDocumentKind `json:"kind"`
+
+	// Metadata Metadata of a kind that lives in the organization, outside any project.
+	Metadata DocumentMetadata `json:"metadata"`
+	Spec     OAuth2KeySpec    `json:"spec"`
+
+	// Status Server-populated and ignored on input.
+	Status *OAuth2KeyStatus `json:"status,omitempty"`
+}
+
+// OAuth2KeyDocumentApiVersion defines model for OAuth2KeyDocument.ApiVersion.
+type OAuth2KeyDocumentApiVersion string
+
+// OAuth2KeyDocumentKind Must match the route; never ignored.
+type OAuth2KeyDocumentKind string
+
+// OAuth2KeyListResponse defines model for OAuth2KeyListResponse.
+type OAuth2KeyListResponse struct {
+	// Count Number of items in the list.
+	Count int32               `json:"count"`
+	List  []OAuth2KeyDocument `json:"list"`
+}
+
+// OAuth2KeySpec defines model for OAuth2KeySpec.
+type OAuth2KeySpec struct {
+	// Properties The values for the token IdP type's keyProperties. Read back from the token IdP when
+	// one key is read; left out of a list. Required on create when the type declares a
+	// required property.
+	Properties *map[string]interface{} `json:"properties,omitempty"`
+
+	// TokenIdp The metadata.name of the token IdP the client is on.
+	TokenIdp string `json:"tokenIdp"`
+}
+
+// OAuth2KeyStatus Server-populated and ignored on input.
+type OAuth2KeyStatus struct {
+	ClientId string `json:"clientId"`
+
+	// ClientSecret Only in the response that registered the client. It is not stored.
+	ClientSecret *string `json:"clientSecret,omitempty"`
+
+	// DisplayName The client's name at the token IdP, from `client_name`.
+	DisplayName string `json:"displayName"`
+
+	// TokenEndpoint Where the key gets tokens. Returned when the key is created or read.
+	TokenEndpoint       *string `json:"tokenEndpoint,omitempty"`
+	TokenIdpDisplayName string  `json:"tokenIdpDisplayName"`
+}
+
+// OAuth2KeyTokenRequest defines model for OAuth2KeyTokenRequest.
+type OAuth2KeyTokenRequest struct {
+	ClientSecret *string   `json:"clientSecret,omitempty"`
+	Scopes       *[]string `json:"scopes,omitempty"`
+
+	// ValidityPeriod Requested lifetime in seconds. A token IdP may ignore it.
+	ValidityPeriod *int32 `json:"validityPeriod,omitempty"`
+}
+
+// OAuth2KeyTokenResponse defines model for OAuth2KeyTokenResponse.
+type OAuth2KeyTokenResponse struct {
+	AccessToken string `json:"accessToken"`
+
+	// ExpiresIn Lifetime in seconds; 0 when the token IdP did not say.
+	ExpiresIn int32 `json:"expiresIn"`
+
+	// Scopes The scopes granted, which may be narrower than those requested.
+	Scopes    []string `json:"scopes"`
+	TokenType string   `json:"tokenType"`
+}
+
 // OrganizationListItem defines model for OrganizationListItem.
 type OrganizationListItem struct {
 	// CreatedAt Timestamp when the organization was created
@@ -1662,9 +1801,39 @@ type TokenIdpDocumentApiVersion string
 // TokenIdpDocumentKind Must match the route; never ignored.
 type TokenIdpDocumentKind string
 
+// TokenIdpKeyProperty defines model for TokenIdpKeyProperty.
+type TokenIdpKeyProperty struct {
+	Description *string `json:"description,omitempty"`
+	Label       string  `json:"label"`
+
+	// Name The member name, an RFC 7591 client metadata name where one exists.
+	Name     string                       `json:"name"`
+	Options  *[]TokenIdpKeyPropertyOption `json:"options,omitempty"`
+	Required bool                         `json:"required"`
+
+	// RequiredWhen The property is required only when another property holds one of these values.
+	RequiredWhen *TokenIdpKeyPropertyCondition `json:"requiredWhen,omitempty"`
+	Type         TokenIdpKeyPropertyType       `json:"type"`
+}
+
+// TokenIdpKeyPropertyType defines model for TokenIdpKeyProperty.Type.
+type TokenIdpKeyPropertyType string
+
+// TokenIdpKeyPropertyCondition The property is required only when another property holds one of these values.
+type TokenIdpKeyPropertyCondition struct {
+	AnyOf    []string `json:"anyOf"`
+	Property string   `json:"property"`
+}
+
+// TokenIdpKeyPropertyOption defines model for TokenIdpKeyPropertyOption.
+type TokenIdpKeyPropertyOption struct {
+	Label string `json:"label"`
+	Value string `json:"value"`
+}
+
 // TokenIdpListResponse defines model for TokenIdpListResponse.
 type TokenIdpListResponse struct {
-	// Count Number of items in this page.
+	// Count Number of items in the list.
 	Count int32              `json:"count"`
 	List  []TokenIdpDocument `json:"list"`
 }
@@ -1744,8 +1913,11 @@ type TokenIdpStatus struct {
 // TokenIdpType defines model for TokenIdpType.
 type TokenIdpType struct {
 	KeyCreation TokenIdpTypeKeyCreation `json:"keyCreation"`
-	Label       string                  `json:"label"`
-	Type        string                  `json:"type"`
+
+	// KeyProperties The properties an OAuth2 key on a token IdP of this type takes.
+	KeyProperties []TokenIdpKeyProperty `json:"keyProperties"`
+	Label         string                `json:"label"`
+	Type          string                `json:"type"`
 }
 
 // TokenIdpTypeKeyCreation defines model for TokenIdpType.KeyCreation.
@@ -2130,6 +2302,12 @@ type RetryAgentIdentityProvisioningJSONRequestBody = AgentIdentityActionRequest
 
 // GenerateAgentTokenJSONRequestBody defines body for GenerateAgentToken for application/json ContentType.
 type GenerateAgentTokenJSONRequestBody = TokenRequest
+
+// CreateOAuth2KeyJSONRequestBody defines body for CreateOAuth2Key for application/json ContentType.
+type CreateOAuth2KeyJSONRequestBody = OAuth2KeyDocument
+
+// GenerateOAuth2KeyTokenJSONRequestBody defines body for GenerateOAuth2KeyToken for application/json ContentType.
+type GenerateOAuth2KeyTokenJSONRequestBody = OAuth2KeyTokenRequest
 
 // CreateOrganizationJSONRequestBody defines body for CreateOrganization for application/json ContentType.
 type CreateOrganizationJSONRequestBody = CreateOrganizationRequest

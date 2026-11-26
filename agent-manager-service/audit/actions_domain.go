@@ -97,6 +97,11 @@ const (
 	ActionTokenIdpUpdate Action = "token-idp:update"
 	ActionTokenIdpDelete Action = "token-idp:delete"
 
+	// OAuth2 keys: OAuth2 clients on a token IdP, and the access tokens issued with them.
+	ActionOAuth2KeyCreate        Action = "oauth2-key:create"
+	ActionOAuth2KeyDelete        Action = "oauth2-key:delete"
+	ActionOAuth2KeyGenerateToken Action = "oauth2-key:generate-token"
+
 	// System-initiated work. Recorded when it changes state, not on every tick.
 	ActionSystemAgentIdentityProvisioned Action = "system:agent-identity-provisioned"
 	ActionSystemAgentIdentityExhausted   Action = "system:agent-identity-exhausted"
@@ -120,6 +125,7 @@ const (
 	ResourceGateway           = "gateway"
 	ResourceGatewayToken      = "gateway-token"
 	ResourceTokenIdp          = "token-idp"
+	ResourceOAuth2Key         = "oauth2-key"
 	ResourceAgent             = "agent"
 	ResourceRole              = "role"
 	ResourceGroup             = "group"
@@ -140,7 +146,7 @@ func init() {
 	// secretChanged says whether a new provisioning credential was stored, never its value.
 	tokenIdpFields := map[string]FieldKind{
 		"tokenIdpHandle":       KindIdentifier,
-		"tokenIdpName":         KindName,
+		"displayName":          KindName,
 		"type":                 KindEnum,
 		"authMethod":           KindEnum,
 		"enabled":              KindFlag,
@@ -151,6 +157,23 @@ func init() {
 	registerCredential(ActionTokenIdpCreate, tokenIdpFields)
 	registerCredential(ActionTokenIdpUpdate, tokenIdpFields)
 	registerCredential(ActionTokenIdpDelete, tokenIdpFields)
+
+	// An OAuth2 key is a client registered at a token IdP; its secret and tokens are never recorded.
+	oauth2KeyFields := map[string]FieldKind{
+		"keyHandle":      KindIdentifier,
+		"displayName":    KindName,
+		"tokenIdpHandle": KindIdentifier,
+		"clientId":       KindIdentifier,
+	}
+	registerCredential(ActionOAuth2KeyCreate, oauth2KeyFields)
+	registerCredential(ActionOAuth2KeyDelete, oauth2KeyFields)
+	registerCredential(ActionOAuth2KeyGenerateToken, map[string]FieldKind{
+		"keyHandle":      KindIdentifier,
+		"displayName":    KindName,
+		"tokenIdpHandle": KindIdentifier,
+		"clientId":       KindIdentifier,
+		"scopes":         KindNameList,
+	})
 
 	// Credential class: a successful login hands back a bearer token carrying
 	// the full scope set of the user's roles.

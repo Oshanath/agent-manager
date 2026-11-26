@@ -34,10 +34,34 @@ export type TokenIdpKeyCreation = "register" | "provide";
 /** The driver of a token IdP whose applications are created in the identity server. */
 export const TOKEN_IDP_PROVISION_TYPE = "provision";
 
+export type TokenIdpKeyPropertyType =
+  | "string"
+  | "string_list"
+  | "uri"
+  | "number"
+  | "boolean"
+  | "select"
+  | "multiselect";
+
+/** One property an OAuth2 key on a token IdP of this type takes. */
+export interface TokenIdpKeyProperty {
+  /** The member name, an RFC 7591 client metadata name where one exists. */
+  name: string;
+  label: string;
+  type: TokenIdpKeyPropertyType;
+  description?: string;
+  required: boolean;
+  options?: { value: string; label: string }[];
+  /** Required only when another property holds one of these values. */
+  requiredWhen?: { property: string; anyOf: string[] };
+}
+
 export interface TokenIdpType {
   type: string;
   label: string;
   keyCreation: TokenIdpKeyCreation;
+  /** The OAuth2 key form for a token IdP of this type. */
+  keyProperties: TokenIdpKeyProperty[];
 }
 
 export interface TokenIdpTypeListResponse {
@@ -139,7 +163,7 @@ export interface TokenIdpStatus {
 
 /** A token IdP as the API serves it; metadata.name is its handle. */
 export interface TokenIdpDocument {
-  apiVersion: string;
+  apiVersion: "ai-control-plane.choreolabs.com/v1";
   kind: "TokenIdp";
   metadata: DocumentMetadata;
   spec: TokenIdpSpec;

@@ -135,7 +135,7 @@ func TestTokenIdpCreateProvisionType(t *testing.T) {
 	assert.Nil(t, resp.Spec.Provisioning)
 }
 
-func TestTokenIdpCreateWithProvisioningEncryptsSecret(t *testing.T) {
+func TestTokenIdpCreateKeepsSecretOutOfConfigAndResponse(t *testing.T) {
 	repo, writes := tokenIdpTestRepo(nil)
 	svc := newTokenIdpTestService(repo, true)
 
@@ -191,6 +191,31 @@ func TestTokenIdpCreateRejectsInvalidInput(t *testing.T) {
 			require.Error(t, err)
 			assert.NotNil(t, httpx.IsValidationError(err), "a 400, not a server error: %v", err)
 			assert.Empty(t, *writes, "nothing is stored for a rejected request")
+		})
+	}
+}
+
+func TestTokenIdpEndpointRefusalsSayWhichRuleFailed(t *testing.T) {
+	strict, dev := false, true
+	for _, tc := range []struct {
+		name, endpoint string
+		allowPrivate   bool
+		message        string
+	}{
+		{"not http", "ftp://idp.example.com/token", dev, "The tokenEndpoint field is not a usable URL: url must use http or https."},
+		{"credentials in it", "https://u:p@idp.example.com/token", dev, "The tokenEndpoint field is not a usable URL: url must not include user information."},
+		{"not a URL", "not a url", dev, "The tokenEndpoint field is not a usable URL: it is not an absolute URL."},
+		{"http where https is required", "http://idp.example.com/token", strict, "The tokenEndpoint field must be an https URL."},
+		{"a private address", "https://10.1.2.3/token", strict, "The tokenEndpoint field must be on a public address that resolves."},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo, _ := tokenIdpTestRepo(nil)
+			_, err := newTokenIdpTestService(repo, tc.allowPrivate).Create(auditableCtx(t), tokenIdpTestOU, "x",
+				&spec.TokenIdpSpec{DisplayName: "x", TokenEndpoint: tc.endpoint})
+			validation := httpx.IsValidationError(err)
+			require.NotNil(t, validation, "%v", err)
+			assert.Equal(t, tc.message, validation.Message)
+			assert.Empty(t, validation.Reason)
 		})
 	}
 }
@@ -313,7 +338,7 @@ func TestTokenIdpDiscover(t *testing.T) {
 		case "/.well-known/openid-configuration":
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = w.Write([]byte(doc))
-		case "/other":
+		case "/other/.well-known/openid-configuration":
 			_, _ = w.Write([]byte(`{"hello":"world"}`))
 		default:
 			http.NotFound(w, r)
@@ -329,10 +354,22 @@ func TestTokenIdpDiscover(t *testing.T) {
 	assert.Equal(t, "https://idp.example.com/oauth2/token", *resp.TokenEndpoint)
 	assert.Nil(t, resp.RegistrationEndpoint, "an endpoint the document does not declare is left out")
 
-	for _, path := range []string{"/other", "/missing"} {
-		_, err = svc.Discover(context.Background(), srv.URL+path)
-		require.Error(t, err, path)
-		assert.NotNil(t, httpx.IsValidationError(err))
+	// Each failure says what went wrong, in words that name nothing about the network.
+	closed := httptest.NewServer(http.NotFoundHandler())
+	closed.Close()
+	for url, cause := range map[string]string{
+		srv.URL + "/other":   "the discovery document names no token or registration endpoint",
+		srv.URL + "/missing": "discovery endpoint returned status 404",
+		closed.URL:           "could not reach the discovery endpoint",
+		"":                   "url is required",
+		"ftp://idp.example":  "url must be an absolute http(s) URL",
+	} {
+		_, err = svc.Discover(context.Background(), url)
+		validation := httpx.IsValidationError(err)
+		require.NotNil(t, validation, "%q: a 400, not a server error: %v", url, err)
+		assert.Equal(t, "The discovery document could not be read from that URL: "+cause+
+			". Check the address, or enter the endpoints by hand.", validation.Message, url)
+		assert.Empty(t, validation.Reason, "the message says it all")
 	}
 
 	strict := newTokenIdpTestService(repo, false)
@@ -353,5 +390,9 @@ func TestTokenIdpTypes(t *testing.T) {
 	assert.NotContains(t, byType, "keycloak", "keycloak is ported but not registered, as upstream")
 	assert.Equal(t, keymanager.KeyCreationProvide, byType["provision"].KeyCreation)
 	assert.Equal(t, keymanager.KeyCreationRegister, byType["thunderid"].KeyCreation)
+	// The OAuth2 key form is built from these.
+	require.NotEmpty(t, byType["thunderid"].KeyProperties)
+	assert.Equal(t, "client_name", byType["thunderid"].KeyProperties[0].Name)
+	assert.True(t, byType["thunderid"].KeyProperties[0].Required)
 	assert.Equal(t, int32(len(types.List)), types.Count) //nolint:gosec // a handful of drivers
 }

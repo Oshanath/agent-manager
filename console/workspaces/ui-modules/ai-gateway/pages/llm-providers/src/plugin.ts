@@ -25,6 +25,7 @@ import { useFeatureManagement, useResourceAccess } from "@agent-management-platf
 import {
   absoluteRouteMap,
   PLUGIN_API_VERSION,
+  PLUGIN_MOUNT_POINTS,
   type PluginManifest,
   type ResourceSummaryState,
 } from "@agent-management-platform/types";
@@ -116,6 +117,17 @@ export const llmProvidersPlugin: PluginManifest = {
       icon: BrainCircuit,
       route: orgNav.llmProviders,
       useActivation: useResourcesNav,
+    },
+    {
+      // The organization's Credentials page: the LLM service providers' API keys.
+      type: "panel",
+      id: "credentials-api-keys",
+      mountPoint: PLUGIN_MOUNT_POINTS.orgCredentialsTabs,
+      label: "API keys",
+      order: 10,
+      load: () =>
+        import("./index").then((m) => ({ default: m.CredentialsAPIKeysTab as ComponentType })),
+      useActivation: () => useFeatureManagement().hasAccess("llm_provider_read"),
     },
   ],
 };

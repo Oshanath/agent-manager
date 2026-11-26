@@ -35,6 +35,7 @@ var CorePermissions = []Permission{
 	ProjectCreate, ProjectRead, ProjectUpdate, ProjectDelete,
 	EnvironmentCreate, EnvironmentRead, EnvironmentUpdate, EnvironmentDelete,
 	TokenIdpCreate, TokenIdpRead, TokenIdpUpdate, TokenIdpDelete,
+	OAuth2KeyCreate, OAuth2KeyRead, OAuth2KeyDelete,
 	AgentCreate, AgentRead, AgentUpdate, AgentDelete, AgentBuild,
 	AgentSuspend, AgentTokenManage,
 	EventsRead, EventsManage,

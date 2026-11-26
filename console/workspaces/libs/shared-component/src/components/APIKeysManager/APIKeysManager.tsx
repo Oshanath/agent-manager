@@ -27,6 +27,7 @@ import {
   Form,
   IconButton,
   ListingTable,
+  MenuItem,
   Skeleton,
   Stack,
   TextField,
@@ -84,11 +85,24 @@ export interface CreateAPIKeyInput {
   displayName: string;
   /** RFC3339 expiry timestamp. */
   expiresAt: string;
+  /** The owner chosen in the drawer, when the manager holds several owners' keys. */
+  ownerId?: string;
+}
+
+/** A key, and which of the manager's owners it belongs to when there are several. */
+export interface ManagedAPIKey extends APIKeyInfo {
+  ownerId?: string;
+}
+
+/** A resource whose keys the manager lists, such as an LLM service provider. */
+export interface APIKeyOwner {
+  id: string;
+  label: string;
 }
 
 export interface APIKeysManagerProps {
   /** The user-managed keys to display. */
-  keys: APIKeyInfo[] | undefined;
+  keys: ManagedAPIKey[] | undefined;
   isLoading: boolean;
   isError?: boolean;
   /** True while a create request is in flight. */
@@ -100,10 +114,20 @@ export interface APIKeysManagerProps {
   /** Creates a key and resolves with the one-time plaintext key (or undefined). */
   onCreate: (input: CreateAPIKeyInput) => Promise<string | undefined>;
   /** Revokes the key with the given name. */
-  onRevoke: (keyName: string) => void;
+  onRevoke: (keyName: string, key: ManagedAPIKey) => void;
   /** Hides create and revoke, for users who can't manage keys. */
   readOnly?: boolean;
+  /**
+   * Set when the keys belong to several resources: the table names each key's owner
+   * and the create drawer asks for one.
+   */
+  owners?: APIKeyOwner[];
+  /** What an owner is called, such as "LLM service provider". */
+  ownerLabel?: string;
 }
+
+/** The owner select's placeholder value, which no owner has. */
+const CHOOSE_OWNER = "__choose__";
 
 function CreateAPIKeyDrawer({
   open,
@@ -111,12 +135,16 @@ function CreateAPIKeyDrawer({
   isCreating,
   onCreate,
   onCreated,
+  owners,
+  ownerLabel,
 }: {
   open: boolean;
   onClose: () => void;
   isCreating: boolean;
   onCreate: (input: CreateAPIKeyInput) => Promise<string | undefined>;
   onCreated: (key: string) => void;
+  owners?: APIKeyOwner[];
+  ownerLabel: string;
 }) {
   const defaultExpiry = () => {
     const d = new Date();
@@ -125,16 +153,21 @@ function CreateAPIKeyDrawer({
   };
   const [displayName, setDisplayName] = useState("");
   const [expiresAt, setExpiresAt] = useState<Date | null>(defaultExpiry);
+  const [chosenOwnerId, setOwnerId] = useState("");
+  // A single owner is preselected: there is nothing to choose.
+  const ownerId = chosenOwnerId || (owners?.length === 1 ? owners[0].id : "");
 
   const trimmedDisplayName = displayName.trim();
   const isValidExpiry = !!expiresAt && !Number.isNaN(expiresAt.getTime());
   const keyNameLength = toAPIKeyName(trimmedDisplayName).length;
   const isNameTooShort = keyNameLength > 0 && keyNameLength < MIN_API_KEY_NAME_LENGTH;
-  const canSubmit = trimmedDisplayName.length > 0 && !isNameTooShort && isValidExpiry;
+  const canSubmit =
+    trimmedDisplayName.length > 0 && !isNameTooShort && isValidExpiry && (!owners || !!ownerId);
 
   const handleClose = () => {
     setDisplayName("");
     setExpiresAt(defaultExpiry());
+    setOwnerId("");
     onClose();
   };
 
@@ -148,6 +181,7 @@ function CreateAPIKeyDrawer({
       const key = await onCreate({
         displayName: trimmedDisplayName,
         expiresAt: expiresAtRFC3339,
+        ownerId: owners ? ownerId : undefined,
       });
       if (key) onCreated(key);
       handleClose();
@@ -165,6 +199,29 @@ function CreateAPIKeyDrawer({
           <Stack spacing={3}>
             <Form.Section>
               <Form.Stack spacing={2}>
+                {owners && (
+                  <Form.ElementWrapper label={ownerLabel} name="ownerId">
+                    <TextInput
+                      select
+                      id="ownerId"
+                      size="small"
+                      fullWidth
+                      value={ownerId || CHOOSE_OWNER}
+                      onChange={(e) => setOwnerId(e.target.value)}
+                      disabled={isCreating}
+                    >
+                      {/* A sentinel rather than "": MUI shows "" as a blank box. */}
+                      <MenuItem value={CHOOSE_OWNER} disabled>
+                        Choose the {ownerLabel}
+                      </MenuItem>
+                      {owners.map((owner) => (
+                        <MenuItem key={owner.id} value={owner.id}>
+                          {owner.label}
+                        </MenuItem>
+                      ))}
+                    </TextInput>
+                  </Form.ElementWrapper>
+                )}
                 <Form.ElementWrapper label="Display name" name="displayName">
                   <TextField
                     slotProps={{ htmlInput: { maxLength: INPUT_LIMITS.NAME } }}
@@ -277,6 +334,8 @@ export function APIKeysManager({
   onCreate,
   onRevoke,
   readOnly = false,
+  owners,
+  ownerLabel = "Owner",
 }: APIKeysManagerProps) {
   const [createOpen, setCreateOpen] = useState(false);
   const [newKeyValue, setNewKeyValue] = useState<string | null>(null);
@@ -288,7 +347,10 @@ export function APIKeysManager({
 
   const hasKeys = !!keys && keys.length > 0;
 
-  const handleRevoke = (key: APIKeyInfo) => {
+  const ownerName = (key: ManagedAPIKey) =>
+    owners?.find((owner) => owner.id === key.ownerId)?.label ?? key.ownerId ?? "";
+
+  const handleRevoke = (key: ManagedAPIKey) => {
     addConfirmation({
       analytics: { entity: "api-key", action: "revoke" },
       title: "Revoke API Key",
@@ -296,7 +358,7 @@ export function APIKeysManager({
       confirmButtonText: "Revoke",
       confirmButtonColor: "error",
       confirmButtonIcon: <DeleteIcon size={16} />,
-      onConfirm: () => onRevoke(key.name),
+      onConfirm: () => onRevoke(key.name, key),
     });
   };
 
@@ -342,6 +404,7 @@ export function APIKeysManager({
             <ListingTable.Head>
               <ListingTable.Row>
                 <ListingTable.Cell width="25%">Name</ListingTable.Cell>
+                {owners && <ListingTable.Cell width="20%">{ownerLabel}</ListingTable.Cell>}
                 <ListingTable.Cell width="25%">Key</ListingTable.Cell>
                 <ListingTable.Cell width="120px">Status</ListingTable.Cell>
                 <ListingTable.Cell width="180px">Expires</ListingTable.Cell>
@@ -350,12 +413,19 @@ export function APIKeysManager({
             </ListingTable.Head>
             <ListingTable.Body>
               {keys!.map((key) => (
-                <ListingTable.Row key={key.name} hover>
+                <ListingTable.Row key={`${key.ownerId ?? ""}/${key.name}`} hover>
                   <ListingTable.Cell>
                     <Typography noWrap variant="body2" color="text.primary">
                       {key.displayName || key.name}
                     </Typography>
                   </ListingTable.Cell>
+                  {owners && (
+                    <ListingTable.Cell>
+                      <Typography noWrap variant="body2" color="text.secondary">
+                        {ownerName(key)}
+                      </Typography>
+                    </ListingTable.Cell>
+                  )}
                   <ListingTable.Cell>
                     <Typography
                       noWrap
@@ -417,6 +487,8 @@ export function APIKeysManager({
         isCreating={isCreating}
         onCreate={onCreate}
         onCreated={(key) => setNewKeyValue(key)}
+        owners={owners}
+        ownerLabel={ownerLabel}
       />
     </Box>
   );

@@ -138,6 +138,28 @@ CREATE TABLE token_idps (
 );
 CREATE INDEX idx_token_idps_secret_id ON token_idps (secret_id);
 
+CREATE TABLE oauth2_keys (
+    id TEXT NOT NULL,
+    org_id TEXT NOT NULL,
+    handle TEXT NOT NULL,
+    token_idp_id TEXT NOT NULL,
+    display_name TEXT NOT NULL,
+    client_id TEXT NOT NULL,
+    config TEXT NOT NULL,
+    secret_id TEXT,
+    created_by TEXT,
+    created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP NOT NULL,
+    CONSTRAINT pk_oauth2_keys PRIMARY KEY (id),
+    CONSTRAINT uq_oauth2_keys_org_id_handle UNIQUE (org_id, handle),
+    CONSTRAINT uq_oauth2_keys_org_id_token_idp_id_client_id UNIQUE (org_id, token_idp_id, client_id),
+    CONSTRAINT fk_oauth2_keys_org_id FOREIGN KEY (org_id) REFERENCES organizations (id),
+    CONSTRAINT fk_oauth2_keys_org_id_token_idp_id FOREIGN KEY (org_id, token_idp_id) REFERENCES token_idps (org_id, id),
+    CONSTRAINT fk_oauth2_keys_org_id_secret_id FOREIGN KEY (org_id, secret_id) REFERENCES secrets (org_id, id),
+    CONSTRAINT ck_oauth2_keys_1 CHECK (json_valid(config))
+);
+CREATE INDEX idx_oauth2_keys_secret_id ON oauth2_keys (secret_id);
+
 CREATE TABLE event_destinations (
     id TEXT NOT NULL,
     org_id TEXT NOT NULL,

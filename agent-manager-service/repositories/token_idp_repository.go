@@ -49,9 +49,9 @@ type TokenIdpRepository interface {
 	// Create stores a new token IdP and its Secret, if any. A taken handle is
 	// utils.ErrTokenIdpHandleTaken.
 	Create(ctx context.Context, idp *models.TokenIdp) error
-	// Update writes idp's mutable fields. A non-empty Secret replaces the stored credential;
-	// an empty one keeps it. Refused with httpx.ErrConflict when the row changed since idp was read
-	// (idp.UpdatedAt is the revision read), and utils.ErrTokenIdpHandleTaken for a taken new handle.
+	// Update writes idp's mutable fields; the handle and driver are fixed at creation. A non-empty
+	// Secret replaces the stored credential; an empty one keeps it. Refused with httpx.ErrConflict
+	// when the row changed since idp was read (idp.UpdatedAt is the revision read).
 	Update(ctx context.Context, idp *models.TokenIdp) error
 	// Delete removes the token IdP and its credential, or returns utils.ErrTokenIdpNotFound.
 	Delete(ctx context.Context, ouID string, id uuid.UUID) error
@@ -70,7 +70,7 @@ func NewTokenIdpRepository(db *gorm.DB, secrets *SecretStore) TokenIdpRepository
 func (r *tokenIdpRepository) List(ctx context.Context, ouID string) ([]models.TokenIdp, error) {
 	idps := []models.TokenIdp{}
 	if err := r.db.WithContext(ctx).Where("org_id = ?", ouID).Order("display_name, handle").Find(&idps).Error; err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to list token IdPs: %w", err)
 	}
 	return idps, nil
 }
@@ -82,7 +82,7 @@ func (r *tokenIdpRepository) GetByHandle(ctx context.Context, ouID, handle strin
 		return nil, utils.ErrTokenIdpNotFound
 	}
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to get token IdP %q: %w", handle, err)
 	}
 	return &idp, nil
 }
@@ -120,7 +120,10 @@ func (r *tokenIdpRepository) Create(ctx context.Context, idp *models.TokenIdp) e
 	if dberr.IsDuplicateKey(err) {
 		return utils.ErrTokenIdpHandleTaken
 	}
-	return err
+	if err != nil {
+		return fmt.Errorf("failed to create token IdP %q: %w", idp.Handle, err)
+	}
+	return nil
 }
 
 func (r *tokenIdpRepository) Update(ctx context.Context, idp *models.TokenIdp) error {
@@ -153,19 +156,19 @@ func (r *tokenIdpRepository) Update(ctx context.Context, idp *models.TokenIdp) e
 		if !idp.UpdatedAt.After(locked.UpdatedAt) {
 			idp.UpdatedAt = locked.UpdatedAt.Add(time.Microsecond)
 		}
-		// driver_type is fixed at creation and deliberately not written.
+		// handle and driver_type are fixed at creation and deliberately not written.
 		return tx.Model(&models.TokenIdp{}).Where("org_id = ? AND id = ?", idp.OUID, idp.ID).
-			Select("handle", "display_name", "enabled", "config", "secret_id", "updated_by", "updated_at").
+			Select("display_name", "enabled", "config", "secret_id", "updated_by", "updated_at").
 			UpdateColumns(idp).Error
 	})
-	if dberr.IsDuplicateKey(err) {
-		return utils.ErrTokenIdpHandleTaken
+	if err != nil {
+		return fmt.Errorf("failed to update token IdP %q: %w", idp.Handle, err)
 	}
-	return err
+	return nil
 }
 
 func (r *tokenIdpRepository) Delete(ctx context.Context, ouID string, id uuid.UUID) error {
-	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var idp models.TokenIdp
 		err := tx.Where("org_id = ? AND id = ?", ouID, id).Take(&idp).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -175,9 +178,16 @@ func (r *tokenIdpRepository) Delete(ctx context.Context, ouID string, id uuid.UU
 			return err
 		}
 		if err := tx.Where("org_id = ? AND id = ?", ouID, id).Delete(&models.TokenIdp{}).Error; err != nil {
+			if dberr.IsForeignKeyViolation(err) {
+				return utils.ErrTokenIdpHasOAuth2Keys
+			}
 			return err
 		}
 		// After the row: the token IdP's foreign key refers to the secret.
 		return ReleaseSecret(tx, idp.SecretID)
 	})
+	if err != nil {
+		return fmt.Errorf("failed to delete token IdP %s: %w", id, err)
+	}
+	return nil
 }

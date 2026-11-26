@@ -21,6 +21,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -53,6 +55,7 @@ const (
 	tokenIdpMaxName   = 255
 	tokenIdpMaxURL    = 2048
 	tokenIdpMaxSecret = 4096
+	tokenIdpMaxScheme = 64
 
 	tokenIdpDiscoveryFailed = "The discovery document could not be read from that URL. Check the address, or enter the endpoints by hand."
 
@@ -81,6 +84,9 @@ type TokenIdpService interface {
 	// Discover reads the token and registration endpoints from a discovery document.
 	// Nothing is stored.
 	Discover(ctx context.Context, rawURL string) (*spec.TokenIdpDiscoveryResponse, error)
+	// Driver builds the driver for the token IdP with the given handle, authenticated with its
+	// provisioning credential.
+	Driver(ctx context.Context, ouID, handle string) (*models.TokenIdp, keymanager.KeyManager, error)
 }
 
 type tokenIdpService struct {
@@ -95,18 +101,18 @@ func NewTokenIdpService(repo repositories.TokenIdpRepository, cfg config.Config,
 	return &tokenIdpService{repo: repo, allowPrivate: cfg.TokenIdpAllowPrivateEndpoints, logger: logger}
 }
 
-// tokenIdpRefusal is a request refused because of the token IdP's current state rather than its
-// shape. Error is the message shown to the caller; errors.Is matches the classification.
-type tokenIdpRefusal struct {
+// refusal is a request refused because of a token IdP's or an OAuth2 key's current state rather
+// than its shape. Error is the message shown to the caller; errors.Is matches the classification.
+type refusal struct {
 	sentinel error
 	message  string
 }
 
-func (e *tokenIdpRefusal) Error() string { return e.message }
-func (e *tokenIdpRefusal) Unwrap() error { return e.sentinel }
+func (e *refusal) Error() string { return e.message }
+func (e *refusal) Unwrap() error { return e.sentinel }
 
 func refuseTokenIdpChange(message string) error {
-	return &tokenIdpRefusal{sentinel: utils.ErrTokenIdpImmutable, message: message}
+	return &refusal{sentinel: utils.ErrTokenIdpImmutable, message: message}
 }
 
 func (s *tokenIdpService) List(ctx context.Context, ouID string) (*spec.TokenIdpListResponse, error) {
@@ -132,9 +138,9 @@ func (s *tokenIdpService) Get(ctx context.Context, ouID, handle string) (*spec.T
 
 func (s *tokenIdpService) Create(ctx context.Context, ouID, handle string, req *spec.TokenIdpSpec) (*spec.TokenIdpDocument, error) {
 	if req == nil {
-		return nil, httpx.NewInvalidInputError("The spec is required.", "missing token IdP spec")
+		return nil, httpx.NewInvalidInputError("The spec is required.", "")
 	}
-	handle, err := tokenIdpHandle(handle)
+	handle, err := documentName(handle, "token IdP", reservedTokenIdpHandles...)
 	if err != nil {
 		return nil, err
 	}
@@ -178,7 +184,7 @@ func (s *tokenIdpService) Create(ctx context.Context, ouID, handle string, req *
 
 func (s *tokenIdpService) Update(ctx context.Context, ouID, handle string, req *spec.TokenIdpSpec) (*spec.TokenIdpDocument, error) {
 	if req == nil {
-		return nil, httpx.NewInvalidInputError("The spec is required.", "missing token IdP spec")
+		return nil, httpx.NewInvalidInputError("The spec is required.", "")
 	}
 	idp, err := s.repo.GetByHandle(ctx, ouID, strings.TrimSpace(handle))
 	if err != nil {
@@ -253,7 +259,9 @@ func (s *tokenIdpService) Types() *spec.TokenIdpTypeListResponse {
 	options := keymanager.TypeOptions()
 	list := make([]spec.TokenIdpType, 0, len(options))
 	for _, o := range options {
-		list = append(list, spec.TokenIdpType{Type: o.Type, Label: o.Label, KeyCreation: o.KeyCreation})
+		list = append(list, spec.TokenIdpType{
+			Type: o.Type, Label: o.Label, KeyCreation: o.KeyCreation, KeyProperties: toKeyProperties(o.Properties),
+		})
 	}
 	return &spec.TokenIdpTypeListResponse{Count: int32(len(list)), List: list} //nolint:gosec // bounded by the drivers this build ships
 }
@@ -261,15 +269,76 @@ func (s *tokenIdpService) Types() *spec.TokenIdpTypeListResponse {
 func (s *tokenIdpService) Discover(ctx context.Context, rawURL string) (*spec.TokenIdpDiscoveryResponse, error) {
 	doc, err := oidc.Discover(ctx, rawURL, s.allowPrivate)
 	if err == nil && doc.TokenEndpoint == "" && doc.RegistrationEndpoint == "" {
-		err = errors.New("discovery document declares neither endpoint")
+		err = errDiscoveryNoEndpoints
 	}
 	if err != nil {
-		return nil, httpx.NewInvalidInputError(tokenIdpDiscoveryFailed, err.Error())
+		// Logged, not returned: the cause can describe the network the platform runs in.
+		s.logger.Warn("Token IdP discovery failed", "error", err)
+		return nil, httpx.NewInvalidInputError(discoveryFailure(err), "")
 	}
 	return &spec.TokenIdpDiscoveryResponse{
 		TokenEndpoint:        utils.StrAsStrPointerIfNotEmpty(doc.TokenEndpoint),
 		RegistrationEndpoint: utils.StrAsStrPointerIfNotEmpty(doc.RegistrationEndpoint),
 	}, nil
+}
+
+// errDiscoveryNoEndpoints is a discovery document that names neither endpoint a token IdP needs.
+var errDiscoveryNoEndpoints = errors.New("the discovery document names no token or registration endpoint")
+
+// discoveryFailure is what to tell the caller about a failed discovery. pkg/oidc words each failure
+// for a client after ssrf.ErrInvalidURL, keeping the network's own errors out, so that part is
+// passed on; anything else is described only generally.
+func discoveryFailure(err error) string {
+	cause := ""
+	switch {
+	case errors.Is(err, errDiscoveryNoEndpoints):
+		cause = err.Error()
+	case errors.Is(err, ssrf.ErrInvalidURL):
+		cause = strings.TrimPrefix(err.Error(), ssrf.ErrInvalidURL.Error()+": ")
+	}
+	if cause == "" || strings.Contains(cause, "://") {
+		return tokenIdpDiscoveryFailed
+	}
+	return strings.Replace(tokenIdpDiscoveryFailed, "that URL.", "that URL: "+cause+".", 1)
+}
+
+func (s *tokenIdpService) Driver(ctx context.Context, ouID, handle string) (*models.TokenIdp, keymanager.KeyManager, error) {
+	idp, err := s.repo.GetWithSecret(ctx, ouID, strings.TrimSpace(handle))
+	if err != nil {
+		return nil, nil, err
+	}
+	// nil sends through pkg/ssrf; requests are time-bounded by the driver either way.
+	var client *http.Client
+	if s.allowPrivate {
+		client = &http.Client{}
+	}
+	request := keymanager.Anonymous(client)
+	if idp.DriverType != models.TokenIdpDriverProvision {
+		secret := idp.Secret
+		cfg := idp.Config
+		auth := keymanager.AuthConfig{
+			Method: cfg.AuthMethod, ClientID: cfg.ClientID, Scopes: cfg.Scopes, Resource: cfg.Resource,
+			Username: cfg.Username, HeaderName: cfg.HeaderName, Scheme: cfg.Scheme,
+		}
+		switch cfg.AuthMethod {
+		case keymanager.AuthClientCredentials:
+			auth.ClientSecret = secret
+		case keymanager.AuthBasic:
+			auth.Password = secret
+		case keymanager.AuthAPIKey:
+			auth.APIKey = secret
+		}
+		if request, err = keymanager.NewRequester(auth, cfg.TokenEndpoint, client); err != nil {
+			return nil, nil, fmt.Errorf("token IdP %q has an unusable provisioning credential: %w", idp.Handle, err)
+		}
+	}
+	km, ok := keymanager.New(idp.DriverType, keymanager.Config{
+		TokenEndpoint: idp.Config.TokenEndpoint, RegistrationEndpoint: idp.Config.RegistrationEndpoint,
+	}, request)
+	if !ok {
+		return nil, nil, fmt.Errorf("token IdP %q uses driver %q, which this build does not provide", idp.Handle, idp.DriverType)
+	}
+	return idp, km, nil
 }
 
 // applyProvisioning validates p and writes it onto idp. On update, a secret left out keeps the stored
@@ -279,7 +348,7 @@ func (s *tokenIdpService) applyProvisioning(ctx context.Context, idp *models.Tok
 	if !slices.Contains(keymanager.Types(), typ) {
 		return false, httpx.NewInvalidInputError(
 			fmt.Sprintf("Unknown token IdP type %q. This build provides: %s.", typ, strings.Join(registeringTypes(), ", ")),
-			"unknown token IdP type "+typ,
+			"",
 		)
 	}
 	// provision registers nothing, so a provisioning block naming it is a contradiction: leave the
@@ -287,8 +356,7 @@ func (s *tokenIdpService) applyProvisioning(ctx context.Context, idp *models.Tok
 	if typ == models.TokenIdpDriverProvision {
 		return false, httpx.NewInvalidInputError(
 			"provisioning.type must be a type that registers applications. Leave provisioning out for a token IdP "+
-				"whose applications are created in the identity server.", "provisioning with the provision driver",
-		)
+				"whose applications are created in the identity server.", "")
 	}
 	registration, err := s.dialableURL(ctx, p.RegistrationEndpoint, "provisioning.registrationEndpoint")
 	if err != nil {
@@ -326,7 +394,7 @@ func (s *tokenIdpService) applyProvisioning(ctx context.Context, idp *models.Tok
 		cfg.Scheme = trimmed(p.Auth.Scheme)
 		if cfg.HeaderName != "" {
 			if err := keymanager.ValidateAPIKeyHeader(cfg.HeaderName); err != nil {
-				return false, httpx.NewInvalidInputError("auth.headerName: "+err.Error(), "invalid API key header")
+				return false, httpx.NewInvalidInputError("auth.headerName: "+err.Error(), "")
 			}
 		}
 		secret = utils.StrPointerAsStr(p.Auth.ApiKey, "")
@@ -335,14 +403,28 @@ func (s *tokenIdpService) applyProvisioning(ctx context.Context, idp *models.Tok
 		}
 	default:
 		return false, httpx.NewInvalidInputError(fmt.Sprintf("auth.method must be one of: %s, %s, %s.",
-			keymanager.AuthClientCredentials, keymanager.AuthBasic, keymanager.AuthAPIKey), "unknown auth method "+method)
+			keymanager.AuthClientCredentials, keymanager.AuthBasic, keymanager.AuthAPIKey), "")
 	}
 	if len(missing) > 0 {
 		return false, httpx.NewInvalidInputError(fmt.Sprintf("Missing required field(s) for auth.method %q: %s.",
-			method, strings.Join(missing, ", ")), "missing provisioning credential fields")
+			method, strings.Join(missing, ", ")), "")
+	}
+	for _, f := range []struct {
+		name, value string
+		max         int
+	}{
+		{"auth.clientId", cfg.ClientID, tokenIdpMaxName},
+		{"auth.username", cfg.Username, tokenIdpMaxName},
+		{"auth.headerName", cfg.HeaderName, tokenIdpMaxName},
+		{"auth.scheme", cfg.Scheme, tokenIdpMaxScheme},
+		{"auth.resource", cfg.Resource, tokenIdpMaxURL},
+	} {
+		if len(f.value) > f.max {
+			return false, httpx.NewInvalidInputError(fmt.Sprintf("The %s field must be at most %d characters.", f.name, f.max), "")
+		}
 	}
 	if len(secret) > tokenIdpMaxSecret {
-		return false, httpx.NewInvalidInputError("The provisioning credential is too long.", "provisioning secret too long")
+		return false, httpx.NewInvalidInputError(fmt.Sprintf("The provisioning credential must be at most %d characters.", tokenIdpMaxSecret), "")
 	}
 
 	idp.Secret = secret
@@ -356,23 +438,28 @@ func (s *tokenIdpService) applyProvisioning(ctx context.Context, idp *models.Tok
 func (s *tokenIdpService) dialableURL(ctx context.Context, raw, field string) (string, error) {
 	v := strings.TrimSpace(raw)
 	if v == "" {
-		return "", httpx.NewInvalidInputError(fmt.Sprintf("The %s field is required.", field), "missing "+field)
+		return "", httpx.NewInvalidInputError(fmt.Sprintf("The %s field is required.", field), "")
 	}
 	if len(v) > tokenIdpMaxURL {
-		return "", httpx.NewInvalidInputError(fmt.Sprintf("The %s field is too long.", field), field+" too long")
+		return "", httpx.NewInvalidInputError(fmt.Sprintf("The %s field must be at most %d characters.", field, tokenIdpMaxURL), "")
 	}
 	parsed, err := ssrf.ValidateURLShape(v)
-	if err == nil && !s.allowPrivate {
-		if parsed.Scheme != "https" {
-			err = errors.New("not https")
-		} else {
-			err = ssrf.ValidateURL(ctx, v)
+	switch {
+	case err != nil:
+		problem := err.Error()
+		if urlErr := (*url.Error)(nil); errors.As(err, &urlErr) {
+			problem = "it is not an absolute URL"
 		}
-	}
-	if err != nil {
-		// The reason can name internal DNS, so it is logged rather than returned.
-		return "", httpx.NewInvalidInputError(fmt.Sprintf("The %s field must be an https URL on a public address.", field),
-			field+" refused: "+err.Error())
+		return "", httpx.NewInvalidInputError(fmt.Sprintf("The %s field is not a usable URL: %s.", field, problem), "")
+	case s.allowPrivate:
+	case parsed.Scheme != "https":
+		return "", httpx.NewInvalidInputError(fmt.Sprintf("The %s field must be an https URL.", field), "")
+	default:
+		if err := ssrf.ValidateURL(ctx, v); err != nil {
+			// The cause can name internal DNS, so it is logged rather than returned.
+			s.logger.Warn("Token IdP endpoint refused", "field", field, "error", err)
+			return "", httpx.NewInvalidInputError(fmt.Sprintf("The %s field must be on a public address that resolves.", field), "")
+		}
 	}
 	return v, nil
 }
@@ -380,24 +467,25 @@ func (s *tokenIdpService) dialableURL(ctx context.Context, raw, field string) (s
 func tokenIdpDisplayName(raw string) (string, error) {
 	name := strings.TrimSpace(raw)
 	if name == "" || len(name) > tokenIdpMaxName {
-		return "", httpx.NewInvalidInputError("The displayName field is required and must be at most 255 characters.",
-			"invalid token IdP display name")
+		return "", httpx.NewInvalidInputError("The displayName field is required and must be at most 255 characters.", "")
 	}
 	return name, nil
 }
 
-// tokenIdpHandlePattern is the form of a token IdP's id.
-var tokenIdpHandlePattern = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,255}$`)
+// handlePattern is the form of a token IdP's or an OAuth2 key's handle, its metadata.name.
+var handlePattern = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,255}$`)
 
-func tokenIdpHandle(raw string) (string, error) {
+// documentName checks a document's metadata.name: the handle of a resource of kind noun, which may
+// not be one of reserved.
+func documentName(raw, noun string, reserved ...string) (string, error) {
 	handle := strings.TrimSpace(raw)
-	if !tokenIdpHandlePattern.MatchString(handle) {
+	if !handlePattern.MatchString(handle) {
 		return "", httpx.NewInvalidInputError("metadata.name is required and may contain only letters, numbers, underscores "+
-			"and hyphens, up to 255 characters.", "invalid token IdP handle")
+			"and hyphens, up to 255 characters.", "")
 	}
-	if slices.Contains(reservedTokenIdpHandles, handle) {
-		return "", httpx.NewInvalidInputError(fmt.Sprintf("The name %q is reserved and cannot be used for a token IdP.", handle),
-			"reserved token IdP handle")
+	if slices.Contains(reserved, handle) {
+		return "", httpx.NewInvalidInputError(fmt.Sprintf("The name %q is reserved and cannot be used for a %s.", handle, noun),
+			"")
 	}
 	return handle, nil
 }
@@ -461,7 +549,7 @@ func tokenIdpAuditOptions(idp *models.TokenIdp, secretChanged bool) []audit.Opti
 		audit.Org(idp.OUID),
 		audit.ResourceNamed(audit.ResourceTokenIdp, idp.Handle, idp.DisplayName),
 		audit.Detail("tokenIdpHandle", idp.Handle),
-		audit.Detail("tokenIdpName", idp.DisplayName),
+		audit.Detail("displayName", idp.DisplayName),
 		audit.Detail("type", idp.DriverType),
 		audit.Detail("enabled", idp.Enabled),
 		audit.Detail("tokenEndpoint", idp.Config.TokenEndpoint),
@@ -474,6 +562,23 @@ func tokenIdpAuditOptions(idp *models.TokenIdp, secretChanged bool) []audit.Opti
 		opts = append(opts, audit.Detail("registrationEndpoint", idp.Config.RegistrationEndpoint))
 	}
 	return opts
+}
+
+func toKeyProperties(properties []keymanager.Property) []spec.TokenIdpKeyProperty {
+	out := make([]spec.TokenIdpKeyProperty, 0, len(properties))
+	for _, p := range properties {
+		prop := spec.TokenIdpKeyProperty{
+			Name: p.Name, Label: p.Label, Type: p.Type, Description: utils.StrAsStrPointerIfNotEmpty(p.Description), Required: p.Required,
+		}
+		for _, o := range p.Options {
+			prop.Options = append(prop.Options, spec.TokenIdpKeyPropertyOption{Value: o.Value, Label: o.Label})
+		}
+		if p.RequiredWhen != nil {
+			prop.RequiredWhen = &spec.TokenIdpKeyPropertyCondition{Property: p.RequiredWhen.Property, AnyOf: p.RequiredWhen.AnyOf}
+		}
+		out = append(out, prop)
+	}
+	return out
 }
 
 func trimmed(s *string) string { return strings.TrimSpace(utils.StrPointerAsStr(s, "")) }

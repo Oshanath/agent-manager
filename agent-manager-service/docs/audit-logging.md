@@ -132,7 +132,7 @@ A module's actions carry its name: `<module>:<name>`, where the name is the modu
 
 ### Severity 4 — the events worth alerting on
 
-`authz:root-ou-bypass`, `authz:org-override`, and everything in `actionClass: credential` or `identity` with a mutating verb — notably `authn:login`, `role:*`, `group:*`, `user:*`, `agent-identity:*`, `agent-token:mint`, `workload-credential:*`, `workload-token:exchange`, `event-destination:create` / `:update` / `:delete` / `:rotate-secret`, `token-idp:*`, `ai-gateway:api-keys.create` / `:rotate` / `:revoke`, `ai-gateway:gateway-tokens.rotate` / `:revoke`, `ai-gateway:agents.set-a2a-proxy` / `:remove-a2a-proxy`, `ai-gateway:agent-identities.*`, `ai-gateway:scopes.*`, and `ai-gateway:gateways.set-identity-provider` / `:remove-identity-provider` (changing which issuer a gateway trusts changes who can mint tokens it accepts). `ai-gateway:api-keys.issue-test` is the deliberate exception: console Try-It keys are short-lived, so they rank as a notice.
+`authz:root-ou-bypass`, `authz:org-override`, and everything in `actionClass: credential` or `identity` with a mutating verb — notably `authn:login`, `role:*`, `group:*`, `user:*`, `agent-identity:*`, `agent-token:mint`, `workload-credential:*`, `workload-token:exchange`, `event-destination:create` / `:update` / `:delete` / `:rotate-secret`, `token-idp:*`, `oauth2-key:*`, `ai-gateway:api-keys.create` / `:rotate` / `:revoke`, `ai-gateway:gateway-tokens.rotate` / `:revoke`, `ai-gateway:agents.set-a2a-proxy` / `:remove-a2a-proxy`, `ai-gateway:agent-identities.*`, `ai-gateway:scopes.*`, and `ai-gateway:gateways.set-identity-provider` / `:remove-identity-provider` (changing which issuer a gateway trusts changes who can mint tokens it accepts). `ai-gateway:api-keys.issue-test` is the deliberate exception: console Try-It keys are short-lived, so they rank as a notice.
 
 ## What is never recorded
 
@@ -330,6 +330,7 @@ The operations below emit a record describing what actually changed, not just th
 | Sign-in | `authn:login` (file-based login only; a refusal is fail-open, since it issues nothing) | Fail-closed |
 | Agent tokens | `agent-token:mint` | Fail-closed |
 | Token IdPs | `token-idp:create` / `:update` / `:delete` (stores or removes the client registration credential) | Fail-closed |
+| OAuth2 keys | `oauth2-key:create` / `:delete` / `:generate-token` (registers or deletes a client at a token IdP, or issues an access token with one) | Fail-closed |
 | Module workloads | `workload-credential:issue`, `workload-token:exchange` | Fail-closed |
 | Module workloads | `workload-credential:revoke` | Fail-open |
 | Agent OAuth identity | `agent-identity:provision` / `:regenerate-secret` / `:revoke-secret` / `:retry-provisioning` | Fail-closed |
@@ -389,6 +390,9 @@ Core actions (`audit/actions.go`, `audit/actions_domain.go`, plus the shared key
 | `event-subscription:update` | config | 2 notice | `allEvents`, `destinationId`, `enabled`, `environments`, `eventCount`, `scope` |
 | `group:add-member` | identity | 4 critical | `groupName`, `memberCount`, `memberTypes`, `members` |
 | `group:remove-member` | identity | 4 critical | `groupName`, `memberCount`, `memberTypes`, `members` |
+| `oauth2-key:create` | credential | 4 critical | `clientId`, `displayName`, `keyHandle`, `tokenIdpHandle` |
+| `oauth2-key:delete` | credential | 4 critical | `clientId`, `displayName`, `keyHandle`, `tokenIdpHandle` |
+| `oauth2-key:generate-token` | credential | 4 critical | `clientId`, `displayName`, `keyHandle`, `scopes`, `tokenIdpHandle` |
 | `project:create` | config | 2 notice | `projectName`, `tool` |
 | `project:delete` | config | 3 warning | `projectName` |
 | `project:read` | read | 1 info | — |
@@ -400,9 +404,9 @@ Core actions (`audit/actions.go`, `audit/actions_domain.go`, plus the shared key
 | `system:agent-identity-provisioned` | credential | 2 notice | `agentName`, `clientId`, `environment` |
 | `system:audit-dropped` | system | 4 critical | `droppedTotal`, `sink` |
 | `system:startup` | system | 2 notice | `instance`, `sinks`, `version` |
-| `token-idp:create` | credential | 4 critical | `authMethod`, `enabled`, `registrationEndpoint`, `secretChanged`, `tokenEndpoint`, `tokenIdpHandle`, `tokenIdpName`, `type` |
-| `token-idp:delete` | credential | 4 critical | `authMethod`, `enabled`, `registrationEndpoint`, `secretChanged`, `tokenEndpoint`, `tokenIdpHandle`, `tokenIdpName`, `type` |
-| `token-idp:update` | credential | 4 critical | `authMethod`, `enabled`, `registrationEndpoint`, `secretChanged`, `tokenEndpoint`, `tokenIdpHandle`, `tokenIdpName`, `type` |
+| `token-idp:create` | credential | 4 critical | `authMethod`, `displayName`, `enabled`, `registrationEndpoint`, `secretChanged`, `tokenEndpoint`, `tokenIdpHandle`, `type` |
+| `token-idp:delete` | credential | 4 critical | `authMethod`, `displayName`, `enabled`, `registrationEndpoint`, `secretChanged`, `tokenEndpoint`, `tokenIdpHandle`, `type` |
+| `token-idp:update` | credential | 4 critical | `authMethod`, `displayName`, `enabled`, `registrationEndpoint`, `secretChanged`, `tokenEndpoint`, `tokenIdpHandle`, `type` |
 | `user:create` | identity | 4 critical | `attributeCount`, `attributeKeys`, `containsSensitiveKey`, `email`, `groups`, `userType`, `username` |
 | `user:delete` | identity | 4 critical | `username` |
 | `user:invite` | identity | 4 critical | `attributeCount`, `attributeKeys`, `containsSensitiveKey`, `email`, `groups`, `userType`, `username` |

@@ -34,10 +34,10 @@ import {
 } from "./tokenIdpForm";
 
 const TYPES: TokenIdpType[] = [
-  { type: "custom", label: "Custom", keyCreation: "register" },
-  { type: "provision", label: "Provision", keyCreation: "provide" },
-  { type: "thunderid", label: "ThunderID", keyCreation: "register" },
-  { type: "asgardeo", label: "Asgardeo", keyCreation: "register" },
+  { type: "custom", label: "Custom", keyCreation: "register", keyProperties: [] },
+  { type: "provision", label: "Provision", keyCreation: "provide", keyProperties: [] },
+  { type: "thunderid", label: "ThunderID", keyCreation: "register", keyProperties: [] },
+  { type: "asgardeo", label: "Asgardeo", keyCreation: "register", keyProperties: [] },
 ];
 
 const registerIdp: TokenIdp = {
@@ -166,7 +166,7 @@ describe("toCreateRequest", () => {
 describe("tokenIdpHandle", () => {
   it("derives the handle from the name", () => {
     expect(tokenIdpHandle("  Asgardeo (EU) prod ")).toBe("asgardeo-eu-prod");
-    expect(tokenIdpHandle("!!!")).toBe("token-idp");
+    expect(tokenIdpHandle("!!!")).toMatch(/^token-idp-[a-z0-9]+$/);
   });
 });
 

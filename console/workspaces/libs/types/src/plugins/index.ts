@@ -157,6 +157,8 @@ export interface PluginPanelContribution extends PluginContributionBase {
    * honour it.
    */
   width?: "full" | "half";
+  /** Title where the mount point shows each panel as a tab (orgCredentialsTabs). */
+  label?: string;
 }
 
 /** What a resource-summary card shows, from its `useSummary` hook. */
@@ -237,6 +239,11 @@ export const PLUGIN_MOUNT_POINTS = {
   agentOverviewEnvironment: "agent-overview-environment",
   /** The side column of a project's overview. Props: ProjectOverviewPanelProps. */
   projectOverviewSide: "project-overview-side",
+  /**
+   * A tab on the organization's Credentials page, after its OAuth2 keys tab, in
+   * `order`; the panel's `label` titles the tab. No props.
+   */
+  orgCredentialsTabs: "org-credentials-tabs",
 } as const;
 
 export type PluginContribution =

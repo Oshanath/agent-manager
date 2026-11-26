@@ -22,17 +22,20 @@ type TokenIdpType struct {
 	Type        string `json:"type"`
 	Label       string `json:"label"`
 	KeyCreation string `json:"keyCreation"`
+	// The properties an OAuth2 key on a token IdP of this type takes.
+	KeyProperties []TokenIdpKeyProperty `json:"keyProperties"`
 }
 
 // NewTokenIdpType instantiates a new TokenIdpType object
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewTokenIdpType(type_ string, label string, keyCreation string) *TokenIdpType {
+func NewTokenIdpType(type_ string, label string, keyCreation string, keyProperties []TokenIdpKeyProperty) *TokenIdpType {
 	this := TokenIdpType{}
 	this.Type = type_
 	this.Label = label
 	this.KeyCreation = keyCreation
+	this.KeyProperties = keyProperties
 	return &this
 }
 
@@ -116,6 +119,30 @@ func (o *TokenIdpType) SetKeyCreation(v string) {
 	o.KeyCreation = v
 }
 
+// GetKeyProperties returns the KeyProperties field value
+func (o *TokenIdpType) GetKeyProperties() []TokenIdpKeyProperty {
+	if o == nil {
+		var ret []TokenIdpKeyProperty
+		return ret
+	}
+
+	return o.KeyProperties
+}
+
+// GetKeyPropertiesOk returns a tuple with the KeyProperties field value
+// and a boolean to check if the value has been set.
+func (o *TokenIdpType) GetKeyPropertiesOk() ([]TokenIdpKeyProperty, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return o.KeyProperties, true
+}
+
+// SetKeyProperties sets field value
+func (o *TokenIdpType) SetKeyProperties(v []TokenIdpKeyProperty) {
+	o.KeyProperties = v
+}
+
 func (o TokenIdpType) MarshalJSON() ([]byte, error) {
 	toSerialize, err := o.ToMap()
 	if err != nil {
@@ -129,6 +156,7 @@ func (o TokenIdpType) ToMap() (map[string]interface{}, error) {
 	toSerialize["type"] = o.Type
 	toSerialize["label"] = o.Label
 	toSerialize["keyCreation"] = o.KeyCreation
+	toSerialize["keyProperties"] = o.KeyProperties
 	return toSerialize, nil
 }
 
